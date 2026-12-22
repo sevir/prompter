@@ -1,0 +1,13 @@
+/bin/
+/dist/
+/build/
+/prompter
+*.wav
+*.onnx
+*.tar.bz2
+/models/
+
+# Local agent configuration
+/.pando/
+.pando.toml
+.claude/settings.local.json
