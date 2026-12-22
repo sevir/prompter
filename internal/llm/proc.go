@@ -92,6 +92,29 @@ func Version(ctx context.Context, path string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
+// SignedIn reports whether the CLI has a login. The answer of the CLI contains account
+// data, which is discarded.
+func SignedIn(ctx context.Context, path, configDir string) (bool, error) {
+	bin, err := findClaude(path)
+	if err != nil {
+		return false, err
+	}
+	cmd := exec.CommandContext(ctx, bin, "auth", "status", "--json")
+	cmd.Env = childEnv(configDir)
+	cmd.WaitDelay = exitGrace
+	out, err := cmd.Output() // it fails when there is no login, with the same JSON
+	if ctx.Err() != nil {
+		return false, ctx.Err()
+	}
+	var status struct {
+		LoggedIn *bool `json:"loggedIn"`
+	}
+	if json.Unmarshal(out, &status) != nil || status.LoggedIn == nil {
+		return false, &Error{Kind: Incompatible, Detail: "auth status gave no answer"}
+	}
+	return *status.LoggedIn, nil
+}
+
 func arguments(o Options, system string) []string {
 	return []string{
 		"-p", "--model", o.Model, "--effort", o.Effort,

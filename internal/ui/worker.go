@@ -89,12 +89,12 @@ func (w *worker) loop() {
 		w.jobs, w.urgent = nil, false
 		w.mu.Unlock()
 		if len(edits) > 0 {
-			c := w.ctrl.Config()
-			for _, f := range edits {
-				f(&c)
-			}
-			c.Fix()
-			w.ctrl.SetConfig(c)
+			c := w.ctrl.EditConfig(func(c *config.Config) {
+				for _, f := range edits {
+					f(c)
+				}
+				c.Fix()
+			})
 			w.mu.Lock()
 			w.edits = w.edits[len(edits):]
 			w.mu.Unlock()

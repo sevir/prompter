@@ -29,7 +29,7 @@ type rig struct {
 func newRig(cfg config.Config, words []asrtest.Word, replies ...llmtest.Reply) *rig {
 	r := &rig{rec: &asrtest.Recognizer{Words: words}, src: &asrtest.Source{Length: time.Hour}, backend: llmtest.New(replies...)}
 	r.Controller = New(cfg, Deps{
-		Recognizer: func(context.Context) (asr.Recognizer, error) { return r.rec, nil },
+		Recognizer: func(context.Context, config.Mode) (asr.Recognizer, error) { return r.rec, nil },
 		Source: func(i audio.Input, d string) audio.Source {
 			r.input, r.device = i, d
 			return r.src

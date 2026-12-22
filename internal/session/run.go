@@ -78,7 +78,7 @@ type mode interface {
 }
 
 func (r *run) main(ctx context.Context) error {
-	rec, err := r.c.recognizer(ctx)
+	rec, err := r.c.recognizer(ctx, r.cfg.Mode)
 	if ctx.Err() != nil {
 		return nil
 	}

@@ -309,7 +309,7 @@ func childApp(input <-chan string) error {
 	words := append(asrtest.Say(500*time.Millisecond, "I like the plan but I think we need"), asrtest.Say(6*time.Second, "or maybe we could also have")...)
 	idea := llmtest.Reply{Lines: []string{"more time to test it", "a second opinion", "something smaller"}, Delay: 50 * time.Millisecond}
 	ctrl := session.New(ready(), session.Deps{
-		Recognizer: func(context.Context) (asr.Recognizer, error) { return &asrtest.Recognizer{Words: words}, nil },
+		Recognizer: func(context.Context, config.Mode) (asr.Recognizer, error) { return &asrtest.Recognizer{Words: words}, nil },
 		Source:     func(audio.Input, string) audio.Source { return &asrtest.Source{Length: time.Hour} },
 		Backend:    func(config.ClaudeConfig) llm.Backend { return llmtest.New(idea, idea, idea, idea) },
 	})

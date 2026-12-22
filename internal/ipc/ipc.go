@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	timeout    = 2 * time.Second
+	timeout    = 5 * time.Second // changing the mode waits until the devices are released
 	maxMessage = 4096
 )
 

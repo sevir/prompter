@@ -18,8 +18,8 @@ import (
 
 // Deps are the parts that tests and the command line replace.
 type Deps struct {
-	// Recognizer loads the speech model. It is called once and kept until Close.
-	Recognizer func(context.Context) (asr.Recognizer, error)
+	// Recognizer loads the speech model of a mode. It is kept until the mode changes.
+	Recognizer func(context.Context, config.Mode) (asr.Recognizer, error)
 	Source     func(audio.Input, string) audio.Source
 	Backend    func(config.ClaudeConfig) llm.Backend
 	Log        *slog.Logger
@@ -126,8 +126,9 @@ type Controller struct {
 	// control serialises Start, Stop and configuration changes.
 	control sync.Mutex
 	model   struct {
-		once sync.Mutex
+		sync.Mutex
 		rec  asr.Recognizer
+		mode config.Mode
 	}
 }
 
@@ -232,9 +233,22 @@ func (c *Controller) Toggle() bool {
 
 // SetConfig applies new settings. A running session restarts only when it has to.
 func (c *Controller) SetConfig(cfg config.Config) {
+	c.EditConfig(func(old *config.Config) { *old = cfg })
+}
+
+// EditConfig changes the current settings as one step, since the window and the socket can
+// both do it. It returns the result.
+func (c *Controller) EditConfig(f func(*config.Config)) config.Config {
 	c.control.Lock()
 	defer c.control.Unlock()
 	old := c.Config()
+	cfg := old
+	f(&cfg)
+	c.applyConfig(old, cfg)
+	return cfg
+}
+
+func (c *Controller) applyConfig(old, cfg config.Config) {
 	c.mu.Lock()
 	c.cfg = cfg
 	c.mu.Unlock()
@@ -300,27 +314,32 @@ func (c *Controller) Wait() {
 // Close stops and unloads the model.
 func (c *Controller) Close() {
 	c.Stop()
-	c.model.once.Lock()
-	defer c.model.once.Unlock()
+	c.model.Lock()
+	defer c.model.Unlock()
+	c.unload()
+}
+
+func (c *Controller) unload() {
 	if c.model.rec != nil {
 		c.model.rec.Close()
 		c.model.rec = nil
 	}
 }
 
-func (c *Controller) recognizer(ctx context.Context) (asr.Recognizer, error) {
-	c.model.once.Lock()
-	defer c.model.once.Unlock()
-	if c.model.rec != nil {
+func (c *Controller) recognizer(ctx context.Context, mode config.Mode) (asr.Recognizer, error) {
+	c.model.Lock()
+	defer c.model.Unlock()
+	if c.model.rec != nil && c.model.mode == mode {
 		return c.model.rec, nil
 	}
+	c.unload() // each model takes about 1 GB
 	began := time.Now()
-	rec, err := c.deps.Recognizer(ctx)
+	rec, err := c.deps.Recognizer(ctx, mode)
 	if err != nil {
 		return nil, err
 	}
 	c.deps.Log.Info("speech model loaded", "took", time.Since(began))
-	c.model.rec = rec
+	c.model.rec, c.model.mode = rec, mode
 	return rec, nil
 }
 
