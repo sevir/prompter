@@ -187,9 +187,11 @@ func with(t *testing.T, s setup, f func(*rig)) {
 			},
 		}
 		r.ctrl = session.New(s.cfg, session.Deps{
-			Recognizer: func(context.Context, config.Mode) (asr.Recognizer, error) { return &asrtest.Recognizer{Words: s.words}, nil },
-			Source:     func(audio.Input, string) audio.Source { return r.source },
-			Backend:    func(config.ClaudeConfig) llm.Backend { return r.backend },
+			Recognizer: func(context.Context, config.Mode) (asr.Recognizer, error) {
+				return &asrtest.Recognizer{Words: s.words}, nil
+			},
+			Source:  func(audio.Input, string) audio.Source { return r.source },
+			Backend: func(config.ClaudeConfig) llm.Backend { return r.backend },
 		})
 		h := &fakeHost{displays: []rect{{0, 0, 1920, 1080}}}
 		r.host = h
