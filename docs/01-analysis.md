@@ -73,12 +73,12 @@ one model per mode, instead of Nemotron 3.5 for both.
 | Model | Nemotron Speech Streaming EN 0.6B, 160 ms, int8 | Nemotron 3.5 ASR Streaming 0.6B, 560 ms, int8 |
 | Errors, English with a Spanish accent | **10.3 %** | 14.4 % (its 160 ms build) |
 | Errors, Spanish (FLEURS) | - | 5.7 % |
-| CPU with 2 threads | 1.3 cores | 0.5 cores |
+| CPU with 1 thread | 0.8 cores | 0.2 cores |
 | Memory | 0.95 GB | 1.0 GB |
 
-- Partial text only grows. The final text settles 161 ms after the last word in the median
-  and 519 ms at the 95th percentile; 0.32 s of silence added when the speaker stops lowers
-  that percentile to 385 ms.
+- Partial text only grows. The final text settles 186 ms after the last word in the median and
+  497 ms at the 95th percentile, with 0.32 s of silence added when the speaker stops. A second
+  thread gains 35 and 110 ms, but it spins and costs two more cores.
 - A new stream needs 0.5 s of silence first, or it loses the first word.
 - On a very busy computer (load average 42) the 160 ms model falls seconds behind. The
   application shows that state.

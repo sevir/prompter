@@ -19,7 +19,8 @@ var ModelFiles = []string{"encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8
 type Options struct {
 	Model string // directory with ModelFiles
 	VAD   string // silero_vad.onnx
-	// Threads for the decoder; default 2.
+	// Threads is for the speech model; default 1. The threads of the library spin while they
+	// wait, so a second one costs two whole cores all the time.
 	Threads int
 	// Multilingual models take the language of each stream; others would ignore it.
 	Multilingual bool
@@ -50,7 +51,7 @@ type recognizer struct {
 // Open loads a model. It takes a second or two and about 1 GB of memory.
 func Open(o Options) (Recognizer, error) {
 	if o.Threads == 0 {
-		o.Threads = 2
+		o.Threads = 1
 	}
 	// The library ends the whole process when a file is missing.
 	paths := []string{o.VAD}

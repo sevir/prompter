@@ -23,7 +23,7 @@ sent to Claude (Haiku 5.5), through Claude Code.
 - Linux with a Wayland desktop and PipeWire. Developed for COSMIC. On GNOME, which has no
   layer shell, the overlay is an ordinary window.
 - [Claude Code](https://code.claude.com), signed in (`claude auth login`).
-- About 1.4 GB of disk for the speech models, 1 GB of memory and one or two CPU cores while
+- About 1.4 GB of disk for the speech models, 1 GB of memory and up to one CPU core while
   it listens.
 - Headphones, if you use the microphone in a call: with loudspeakers it also hears the others.
 

@@ -8,9 +8,20 @@ Intel Core Ultra 9 285, 24 cores. **[M]** measured here, **[D]** from documentat
 | | Continue mode | Translate mode |
 |---|---|---|
 | Model | **Nemotron Speech Streaming EN, 160 ms, int8** | **Nemotron 3.5, 560 ms, int8** |
-| Threads | 2 | 2 (1 is enough) |
+| Threads | 1 (see below; the spike proposed 2) | 1 |
 | Language option | none (English only) | `en`, `es`, ... or `auto` |
-| Cost while running | 1.3 cores, 0.95 GB RSS | 0.5 cores, 1.0 GB RSS |
+| Cost while running, whole program | 0.8 cores, 0.95 GB RSS | 0.2 cores, 1.0 GB RSS |
+
+**One thread, decided on 2026-12-23 [M].** The measurements below ran without the pauses of a live
+source. In the application, the pool threads of ONNX Runtime spin between blocks: with two threads
+`prompter listen --offline` used 2.98 cores in continue mode and 2.55 in translate mode, against 0.82
+and 0.23 with one. Cost in delay, 16 sentences at real pace, with silence injected, load average 11:
+
+| EN 160 | Any word, median / p95 | Text settled, median / p95 | Decoder busy |
+|---|---|---|---|
+| 1 thread | 393 / 810 ms | 186 / 497 ms | 60 % |
+| 2 threads | 364 / 786 ms | 151 / 387 ms | 41 % |
+
 
 - The English model beats 3.5 on every English set, and clearly on Spanish-accented English: 10.3 % against 14.4 %
   errors over 3,140 words at 160 ms. This contradicts the analysis, which proposed 3.5 for both modes.
