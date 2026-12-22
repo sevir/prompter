@@ -82,9 +82,31 @@ func TestSilence(t *testing.T) {
 		t.Fatal(got)
 	}
 	s.Text(7400*ms, "so we wait for them")
-	got = s.Tick(7800 * ms)
+	if got := s.Tick(8000 * ms); got != nil {
+		t.Fatal(got) // only two words
+	}
+	got = s.Tick(8100 * ms)
 	if len(got) != 1 || got[0].Text != "for them" || got[0].ID != 2 || got[0].Start != 6000*ms || got[0].End < got[0].Start {
 		t.Fatalf("%+v", got)
+	}
+}
+
+func TestPatience(t *testing.T) {
+	for text, want := range map[string]time.Duration{
+		"big city":                 thinkSilence,
+		"Thank you.":               closeSilence,
+		"Really?":                  closeSilence,
+		"we live in a big city":    closeSilence,
+		"we moved there because":   thinkSilence,
+		"I want to show you the":   thinkSilence,
+		"queremos ir a la montaña": closeSilence,
+	} {
+		var s Segmenter
+		s.Text(0, text)
+		if got := s.Tick(want - ms); got != nil {
+			t.Errorf("%q: closed too early", text)
+		}
+		wantTexts(t, s.Tick(want), text)
 	}
 }
 
@@ -146,13 +168,13 @@ func TestRewrites(t *testing.T) {
 	} {
 		var s Segmenter
 		s.Text(0, c.closed)
-		wantTexts(t, s.Tick(time.Second), c.closed)
-		wantTexts(t, s.Text(time.Second, c.later))
+		wantTexts(t, s.Tick(2*time.Second), c.closed)
+		wantTexts(t, s.Text(2*time.Second, c.later))
 		if s.Open() != c.open {
 			t.Errorf("%q then %q: open %q, want %q", c.closed, c.later, s.Open(), c.open)
 		}
 		// A shorter text that grows again gives nothing twice.
-		s.Text(time.Second, c.closed+" next")
+		s.Text(2*time.Second, c.closed+" next")
 		if s.Open() != "next" && c.open == "" {
 			t.Errorf("%q: open %q after growing again", c.closed, s.Open())
 		}

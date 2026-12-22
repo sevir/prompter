@@ -72,7 +72,7 @@ func listen(ctx context.Context, args []string, out io.Writer) error {
 	if *offline {
 		d.Backend = func(config.ClaudeConfig) llm.Backend { return llmtest.New() }
 	}
-	p := &printer{out: out, partial: *partial, asked: map[int]time.Time{}}
+	p := &printer{out: out, partial: *partial, offline: *offline, asked: map[int]time.Time{}}
 	d.Trace = p.trace
 	ctl := session.New(cfg, d)
 	defer ctl.Close()
@@ -124,6 +124,7 @@ type printer struct {
 	mu      sync.Mutex
 	out     io.Writer
 	partial bool
+	offline bool // there are no answers to print
 	asked   map[int]time.Time
 	delays  []time.Duration
 }
@@ -131,6 +132,9 @@ type printer struct {
 func (p *printer) trace(t session.Trace) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.offline && (t.Kind == session.TraceAnswer || t.Kind == session.TraceSpanish) {
+		return
+	}
 	at := fmt.Sprintf("%7.2f", t.At.Seconds())
 	ms := func(d time.Duration) time.Duration { return d.Round(time.Millisecond) }
 	switch t.Kind {

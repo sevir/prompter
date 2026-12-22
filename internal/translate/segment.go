@@ -13,6 +13,10 @@ import (
 
 const (
 	closeSilence = 700 * time.Millisecond
+	// thinkSilence is for text that is too short to be a caption or stops in the middle of a
+	// phrase: the speaker is probably looking for a word.
+	thinkSilence = 1600 * time.Millisecond
+	fewWords     = 3
 	// settle is how long the text must be unchanged before silence closes it: the
 	// recogniser gives the last words some time after the speaker stops.
 	settle   = 400 * time.Millisecond
@@ -95,10 +99,20 @@ func (s *Segmenter) Text(at time.Duration, text string) []Segment {
 
 // Tick advances time. Call it often.
 func (s *Segmenter) Tick(at time.Duration) []Segment {
-	if s.speaking || len(s.open) == 0 || at-s.silentFrom < closeSilence || at-s.changed < settle {
+	if s.speaking || len(s.open) == 0 || at-s.silentFrom < s.patience() || at-s.changed < settle {
 		return nil
 	}
 	return s.closeAll()
+}
+
+func (s *Segmenter) patience() time.Duration {
+	if endsSentence(s.open[len(s.open)-1]) {
+		return closeSilence
+	}
+	if len(s.open) < fewWords || turn.Ending(s.Open()) == turn.Unfinished {
+		return thinkSilence
+	}
+	return closeSilence
 }
 
 // Reset reports that the recogniser starts a new stream, whose text begins from empty.
