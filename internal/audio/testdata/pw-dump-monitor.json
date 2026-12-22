@@ -1,0 +1,621 @@
+[
+ {
+  "id": 28,
+  "type": "PipeWire:Interface:Node",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x",
+   "m"
+  ],
+  "info": {
+   "max-input-ports": 0,
+   "max-output-ports": 0,
+   "change-mask": [
+    "input-ports",
+    "output-ports",
+    "state",
+    "props",
+    "params"
+   ],
+   "n-input-ports": 0,
+   "n-output-ports": 0,
+   "state": "suspended",
+   "error": null,
+   "props": {
+    "factory.name": "support.node.driver",
+    "node.name": "Dummy-Driver",
+    "object.serial": 30
+   },
+   "params": {}
+  }
+ },
+ {
+  "id": 29,
+  "type": "PipeWire:Interface:Node",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x",
+   "m"
+  ],
+  "info": {
+   "max-input-ports": 0,
+   "max-output-ports": 0,
+   "change-mask": [
+    "input-ports",
+    "output-ports",
+    "state",
+    "props",
+    "params"
+   ],
+   "n-input-ports": 0,
+   "n-output-ports": 0,
+   "state": "suspended",
+   "error": null,
+   "props": {
+    "factory.name": "support.node.driver",
+    "node.name": "Freewheel-Driver",
+    "object.serial": 31
+   },
+   "params": {}
+  }
+ },
+ {
+  "id": 36,
+  "type": "PipeWire:Interface:Metadata",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x"
+  ],
+  "props": {
+   "client.id": 31,
+   "factory.id": 7,
+   "metadata.name": "default",
+   "module.id": 6,
+   "object.serial": 38
+  },
+  "metadata": [
+   {
+    "subject": 0,
+    "key": "default.audio.sink",
+    "type": "Spa:String:JSON",
+    "value": {
+     "name": "lab_sink_a"
+    }
+   },
+   {
+    "subject": 0,
+    "key": "default.audio.source",
+    "type": "Spa:String:JSON",
+    "value": {
+     "name": "lab_mic_a"
+    }
+   }
+  ]
+ },
+ {
+  "id": 40,
+  "type": "PipeWire:Interface:Node",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x",
+   "m"
+  ],
+  "info": {
+   "max-input-ports": 129,
+   "max-output-ports": 0,
+   "change-mask": [
+    "input-ports",
+    "output-ports",
+    "state",
+    "props",
+    "params"
+   ],
+   "n-input-ports": 2,
+   "n-output-ports": 2,
+   "state": "suspended",
+   "error": null,
+   "props": {
+    "factory.name": "support.null-audio-sink",
+    "media.class": "Audio/Sink",
+    "node.description": "Lab lab_sink_a",
+    "node.name": "lab_sink_a",
+    "object.serial": 42,
+    "priority.session": 1000
+   },
+   "params": {}
+  }
+ },
+ {
+  "id": 45,
+  "type": "PipeWire:Interface:Node",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x",
+   "m"
+  ],
+  "info": {
+   "max-input-ports": 129,
+   "max-output-ports": 0,
+   "change-mask": [
+    "input-ports",
+    "output-ports",
+    "state",
+    "props",
+    "params"
+   ],
+   "n-input-ports": 2,
+   "n-output-ports": 2,
+   "state": "suspended",
+   "error": null,
+   "props": {
+    "factory.name": "support.null-audio-sink",
+    "media.class": "Audio/Sink",
+    "node.description": "Lab lab_sink_b",
+    "node.name": "lab_sink_b",
+    "object.serial": 48,
+    "priority.session": 900
+   },
+   "params": {}
+  }
+ },
+ {
+  "id": 50,
+  "type": "PipeWire:Interface:Node",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x",
+   "m"
+  ],
+  "info": {
+   "max-input-ports": 129,
+   "max-output-ports": 0,
+   "change-mask": [
+    "input-ports",
+    "output-ports",
+    "state",
+    "props",
+    "params"
+   ],
+   "n-input-ports": 1,
+   "n-output-ports": 1,
+   "state": "suspended",
+   "error": null,
+   "props": {
+    "factory.name": "support.null-audio-sink",
+    "media.class": "Audio/Source/Virtual",
+    "node.description": "Lab lab_mic_a",
+    "node.name": "lab_mic_a",
+    "object.serial": 54,
+    "priority.session": 2000
+   },
+   "params": {}
+  }
+ },
+ {
+  "id": 53,
+  "type": "PipeWire:Interface:Node",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x",
+   "m"
+  ],
+  "info": {
+   "max-input-ports": 129,
+   "max-output-ports": 0,
+   "change-mask": [
+    "input-ports",
+    "output-ports",
+    "state",
+    "props",
+    "params"
+   ],
+   "n-input-ports": 1,
+   "n-output-ports": 1,
+   "state": "suspended",
+   "error": null,
+   "props": {
+    "factory.name": "support.null-audio-sink",
+    "media.class": "Audio/Source/Virtual",
+    "node.description": "Lab lab_mic_b",
+    "node.name": "lab_mic_b",
+    "object.serial": 58,
+    "priority.session": 1900
+   },
+   "params": {}
+  }
+ }
+]
+[
+ {
+  "id": 57,
+  "type": "PipeWire:Interface:Node",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x",
+   "m"
+  ],
+  "info": {
+   "max-input-ports": 129,
+   "max-output-ports": 0,
+   "change-mask": [
+    "input-ports",
+    "output-ports",
+    "state",
+    "props",
+    "params"
+   ],
+   "n-input-ports": 0,
+   "n-output-ports": 0,
+   "state": "suspended",
+   "error": null,
+   "props": {
+    "media.class": "Stream/Input/Audio",
+    "media.type": "Audio",
+    "node.name": "prompter-test-1",
+    "object.serial": 65
+   },
+   "params": {}
+  }
+ }
+]
+[
+ {
+  "id": 57,
+  "type": "PipeWire:Interface:Node",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x",
+   "m"
+  ],
+  "info": {
+   "max-input-ports": 129,
+   "max-output-ports": 0,
+   "change-mask": [
+    "params"
+   ],
+   "n-input-ports": 1,
+   "n-output-ports": 1,
+   "state": "suspended",
+   "error": null,
+   "props": {
+    "media.class": "Stream/Input/Audio",
+    "media.type": "Audio",
+    "node.name": "prompter-test-1",
+    "object.serial": 65
+   },
+   "params": {}
+  }
+ },
+ {
+  "id": 60,
+  "type": "PipeWire:Interface:Link",
+  "version": 3,
+  "permissions": [
+   "r",
+   "x"
+  ],
+  "info": {
+   "output-node-id": 50,
+   "output-port-id": 51,
+   "input-node-id": 57,
+   "input-port-id": 58,
+   "change-mask": [
+    "state"
+   ],
+   "state": "active",
+   "error": null,
+   "props": {
+    "object.serial": 68
+   },
+   "params": {}
+  }
+ }
+]
+[
+ {
+  "id": 50,
+  "type": "PipeWire:Interface:Node",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x",
+   "m"
+  ],
+  "info": {
+   "max-input-ports": 129,
+   "max-output-ports": 0,
+   "change-mask": [
+    "state"
+   ],
+   "n-input-ports": 1,
+   "n-output-ports": 1,
+   "state": "running",
+   "error": null,
+   "props": {
+    "factory.name": "support.null-audio-sink",
+    "media.class": "Audio/Source/Virtual",
+    "node.description": "Lab lab_mic_a",
+    "node.name": "lab_mic_a",
+    "object.serial": 54,
+    "priority.session": 2000
+   },
+   "params": {}
+  }
+ },
+ {
+  "id": 57,
+  "type": "PipeWire:Interface:Node",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x",
+   "m"
+  ],
+  "info": {
+   "max-input-ports": 129,
+   "max-output-ports": 0,
+   "change-mask": [
+    "state"
+   ],
+   "n-input-ports": 1,
+   "n-output-ports": 1,
+   "state": "running",
+   "error": null,
+   "props": {
+    "media.class": "Stream/Input/Audio",
+    "media.type": "Audio",
+    "node.name": "prompter-test-1",
+    "object.serial": 65
+   },
+   "params": {}
+  }
+ }
+]
+[
+ {
+  "id": 60,
+  "info": null
+ }
+]
+[
+ {
+  "id": 58,
+  "info": null
+ }
+]
+[
+ {
+  "id": 59,
+  "info": null
+ }
+]
+[
+ {
+  "id": 57,
+  "info": null
+ }
+]
+[
+ {
+  "id": 56,
+  "info": null
+ }
+]
+[
+ {
+  "id": 50,
+  "type": "PipeWire:Interface:Node",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x",
+   "m"
+  ],
+  "info": {
+   "max-input-ports": 129,
+   "max-output-ports": 0,
+   "change-mask": [
+    "state"
+   ],
+   "n-input-ports": 1,
+   "n-output-ports": 1,
+   "state": "idle",
+   "error": null,
+   "props": {
+    "factory.name": "support.null-audio-sink",
+    "media.class": "Audio/Source/Virtual",
+    "node.description": "Lab lab_mic_a",
+    "node.name": "lab_mic_a",
+    "object.serial": 54,
+    "priority.session": 2000
+   },
+   "params": {}
+  }
+ }
+]
+[
+ {
+  "id": 56,
+  "info": null
+ }
+]
+[
+ {
+  "id": 36,
+  "type": "PipeWire:Interface:Metadata",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x"
+  ],
+  "props": {
+   "client.id": 31,
+   "factory.id": 7,
+   "metadata.name": "default",
+   "module.id": 6,
+   "object.serial": 38
+  },
+  "metadata": [
+   {
+    "subject": 0,
+    "key": "default.configured.audio.source",
+    "type": "Spa:String:JSON",
+    "value": {
+     "name": "lab_mic_b"
+    }
+   }
+  ]
+ }
+]
+[
+ {
+  "id": 36,
+  "type": "PipeWire:Interface:Metadata",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x"
+  ],
+  "props": {
+   "client.id": 31,
+   "factory.id": 7,
+   "metadata.name": "default",
+   "module.id": 6,
+   "object.serial": 38
+  },
+  "metadata": [
+   {
+    "subject": 0,
+    "key": "default.audio.source",
+    "type": "Spa:String:JSON",
+    "value": {
+     "name": "lab_mic_b"
+    }
+   }
+  ]
+ }
+]
+[
+ {
+  "id": 53,
+  "info": null
+ }
+]
+[
+ {
+  "id": 52,
+  "info": null
+ }
+]
+[
+ {
+  "id": 54,
+  "info": null
+ }
+]
+[
+ {
+  "id": 56,
+  "info": null
+ }
+]
+[
+ {
+  "id": 36,
+  "type": "PipeWire:Interface:Metadata",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x"
+  ],
+  "props": {
+   "client.id": 31,
+   "factory.id": 7,
+   "metadata.name": "default",
+   "module.id": 6,
+   "object.serial": 38
+  },
+  "metadata": [
+   {
+    "subject": 0,
+    "key": "default.audio.source",
+    "type": "Spa:String:JSON",
+    "value": {
+     "name": "lab_mic_a"
+    }
+   }
+  ]
+ }
+]
+[
+ {
+  "id": 32,
+  "info": null
+ }
+]
+[
+ {
+  "id": 33,
+  "info": null
+ }
+]
+[
+ {
+  "id": 34,
+  "info": null
+ }
+]
+[
+ {
+  "id": 35,
+  "info": null
+ }
+]
+[
+ {
+  "id": 36,
+  "info": null
+ }
+]
+[
+ {
+  "id": 37,
+  "info": null
+ }
+]
+[
+ {
+  "id": 38,
+  "info": null
+ }
+]
+[
+ {
+  "id": 31,
+  "info": null
+ }
+]

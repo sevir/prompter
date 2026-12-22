@@ -1,0 +1,357 @@
+[
+ {
+  "id": 32,
+  "type": "PipeWire:Interface:Metadata",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x"
+  ],
+  "props": {
+   "metadata.name": "settings",
+   "object.serial": 32
+  },
+  "metadata": [
+   {
+    "subject": 0,
+    "key": "log.level",
+    "type": "",
+    "value": 2
+   },
+   {
+    "subject": 0,
+    "key": "clock.rate",
+    "type": "",
+    "value": 48000
+   },
+   {
+    "subject": 0,
+    "key": "clock.allowed-rates",
+    "type": "",
+    "value": "[ 48000 ]"
+   },
+   {
+    "subject": 0,
+    "key": "clock.quantum",
+    "type": "",
+    "value": 1024
+   },
+   {
+    "subject": 0,
+    "key": "clock.min-quantum",
+    "type": "",
+    "value": 32
+   },
+   {
+    "subject": 0,
+    "key": "clock.max-quantum",
+    "type": "",
+    "value": 2048
+   },
+   {
+    "subject": 0,
+    "key": "clock.force-quantum",
+    "type": "",
+    "value": 0
+   },
+   {
+    "subject": 0,
+    "key": "clock.force-rate",
+    "type": "",
+    "value": 0
+   }
+  ]
+ },
+ {
+  "id": 40,
+  "type": "PipeWire:Interface:Metadata",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x"
+  ],
+  "props": {
+   "client.id": 35,
+   "factory.id": 7,
+   "metadata.name": "default",
+   "module.id": 6,
+   "object.serial": 40
+  },
+  "metadata": [
+   {
+    "subject": 0,
+    "key": "default.configured.audio.sink",
+    "type": "Spa:String:JSON",
+    "value": {
+     "name": "bluez_output.00_00_00_00_00_00.1"
+    }
+   },
+   {
+    "subject": 0,
+    "key": "default.configured.audio.source",
+    "type": "Spa:String:JSON",
+    "value": {
+     "name": "bluez_input.00:00:00:00:00:00"
+    }
+   },
+   {
+    "subject": 0,
+    "key": "default.audio.sink",
+    "type": "Spa:String:JSON",
+    "value": {
+     "name": "alsa_output.pci-0000_00_1f.3.analog-stereo"
+    }
+   },
+   {
+    "subject": 0,
+    "key": "default.audio.source",
+    "type": "Spa:String:JSON",
+    "value": {
+     "name": "alsa_input.usb-Example_Mic-00.mono-fallback"
+    }
+   }
+  ]
+ },
+ {
+  "id": 46,
+  "type": "PipeWire:Interface:Node",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x",
+   "m"
+  ],
+  "info": {
+   "max-input-ports": 0,
+   "max-output-ports": 129,
+   "change-mask": [
+    "input-ports",
+    "output-ports",
+    "state",
+    "props",
+    "params"
+   ],
+   "n-input-ports": 0,
+   "n-output-ports": 1,
+   "state": "suspended",
+   "error": null,
+   "props": {
+    "media.class": "Audio/Source",
+    "object.serial": 67,
+    "object.id": 46,
+    "priority.session": 2100,
+    "device.api": "alsa",
+    "factory.name": "api.alsa.pcm.source",
+    "client.id": 47,
+    "node.name": "alsa_input.pci-0000_00_1f.3.analog-stereo",
+    "node.description": "Built-in Audio Analog Stereo",
+    "node.nick": "Built-in Audio"
+   },
+   "params": {}
+  }
+ },
+ {
+  "id": 63,
+  "type": "PipeWire:Interface:Node",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x",
+   "m"
+  ],
+  "info": {
+   "max-input-ports": 129,
+   "max-output-ports": 0,
+   "change-mask": [
+    "input-ports",
+    "output-ports",
+    "state",
+    "props",
+    "params"
+   ],
+   "n-input-ports": 2,
+   "n-output-ports": 2,
+   "state": "running",
+   "error": null,
+   "props": {
+    "media.class": "Audio/Sink",
+    "object.serial": 63,
+    "object.id": 63,
+    "priority.session": 1009,
+    "device.api": "alsa",
+    "factory.name": "api.alsa.pcm.sink",
+    "client.id": 47,
+    "node.name": "alsa_output.pci-0000_00_1f.3.analog-stereo",
+    "node.description": "Built-in Audio Analog Stereo",
+    "node.nick": "Built-in Audio"
+   },
+   "params": {}
+  }
+ },
+ {
+  "id": 64,
+  "type": "PipeWire:Interface:Node",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x",
+   "m"
+  ],
+  "info": {
+   "max-input-ports": 129,
+   "max-output-ports": 0,
+   "change-mask": [
+    "input-ports",
+    "output-ports",
+    "state",
+    "props",
+    "params"
+   ],
+   "n-input-ports": 2,
+   "n-output-ports": 2,
+   "state": "suspended",
+   "error": null,
+   "props": {
+    "media.class": "Audio/Sink",
+    "object.serial": 64,
+    "object.id": 64,
+    "priority.session": 696,
+    "device.api": "alsa",
+    "factory.name": "api.alsa.pcm.sink",
+    "client.id": 47,
+    "node.name": "alsa_output.pci-0000_00_1f.3.hdmi-stereo",
+    "node.description": "Built-in Audio Digital Stereo (HDMI)",
+    "node.nick": "EXAMPLE MONITOR"
+   },
+   "params": {}
+  }
+ },
+ {
+  "id": 65,
+  "type": "PipeWire:Interface:Node",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x",
+   "m"
+  ],
+  "info": {
+   "max-input-ports": 0,
+   "max-output-ports": 129,
+   "change-mask": [
+    "input-ports",
+    "output-ports",
+    "state",
+    "props",
+    "params"
+   ],
+   "n-input-ports": 0,
+   "n-output-ports": 2,
+   "state": "suspended",
+   "error": null,
+   "props": {
+    "media.class": "Audio/Source",
+    "object.serial": 65,
+    "object.id": 65,
+    "priority.session": 2009,
+    "device.api": "alsa",
+    "factory.name": "api.alsa.pcm.source",
+    "client.id": 47,
+    "node.name": "alsa_input.usb-Example_Mic-00.mono-fallback",
+    "node.description": "Example USB Mic Mono",
+    "node.nick": "Example USB Mic"
+   },
+   "params": {}
+  }
+ },
+ {
+  "id": 81,
+  "type": "PipeWire:Interface:Node",
+  "version": 3,
+  "permissions": [
+   "r",
+   "w",
+   "x",
+   "m"
+  ],
+  "info": {
+   "max-input-ports": 129,
+   "max-output-ports": 0,
+   "change-mask": [
+    "input-ports",
+    "output-ports",
+    "state",
+    "props",
+    "params"
+   ],
+   "n-input-ports": 2,
+   "n-output-ports": 2,
+   "state": "running",
+   "error": null,
+   "props": {
+    "media.class": "Stream/Input/Audio",
+    "object.serial": 7222,
+    "object.id": 81,
+    "client.id": 77,
+    "media.type": "Audio",
+    "stream.capture.sink": true,
+    "node.name": "example-app"
+   },
+   "params": {}
+  }
+ },
+ {
+  "id": 140,
+  "type": "PipeWire:Interface:Link",
+  "version": 3,
+  "permissions": [
+   "r",
+   "x"
+  ],
+  "info": {
+   "output-node-id": 63,
+   "output-port-id": 66,
+   "input-node-id": 81,
+   "input-port-id": 79,
+   "change-mask": [
+    "state",
+    "format",
+    "props"
+   ],
+   "state": "active",
+   "error": null,
+   "format": {},
+   "props": {}
+  }
+ },
+ {
+  "id": 148,
+  "type": "PipeWire:Interface:Link",
+  "version": 3,
+  "permissions": [
+   "r",
+   "x"
+  ],
+  "info": {
+   "output-node-id": 63,
+   "output-port-id": 43,
+   "input-node-id": 81,
+   "input-port-id": 80,
+   "change-mask": [
+    "state",
+    "format",
+    "props"
+   ],
+   "state": "active",
+   "error": null,
+   "format": {},
+   "props": {}
+  }
+ }
+]
