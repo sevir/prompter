@@ -5,6 +5,7 @@
 *.wav
 *.onnx
 *.tar.bz2
+!/internal/**/testdata/*.tar.bz2
 /models/
 
 # Local agent configuration
