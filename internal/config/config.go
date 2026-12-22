@@ -65,6 +65,7 @@ type TranslateConfig struct {
 
 // ClaudeConfig configures the Claude Code process.
 type ClaudeConfig struct {
+	// Path is the executable. Empty searches PATH and ~/.local/bin.
 	Path  string `json:"path"`
 	Model string `json:"model"`
 	// ConfigDir selects a Claude Code profile (CLAUDE_CONFIG_DIR). Empty is the default one.
@@ -91,7 +92,7 @@ func Default() Config {
 			AskMS: 350, ShowMS: 900, ShowUnfinishedMS: 700, ShowFinishedMS: 1600,
 		},
 		Translate: TranslateConfig{Source: "system", Language: "auto"},
-		Claude:    ClaudeConfig{Path: "claude", Model: "claude-haiku-5-5"},
+		Claude:    ClaudeConfig{Model: "claude-haiku-5-5"},
 		Overlay:   OverlayConfig{Position: "top", Width: 760, TextSize: 22, Opacity: 85},
 	}
 }
@@ -168,9 +169,6 @@ func (c *Config) Fix() {
 	}
 	if c.Translate.Language == "" {
 		c.Translate.Language = d.Translate.Language
-	}
-	if c.Claude.Path == "" {
-		c.Claude.Path = d.Claude.Path
 	}
 	if c.Claude.Model == "" {
 		c.Claude.Model = d.Claude.Model
