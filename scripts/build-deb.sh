@@ -17,7 +17,7 @@ if [ -z "$lib" ]; then
     exit 1
   fi
   lib=$(go list -m -f '{{.Dir}}' github.com/k2-fsa/sherpa-onnx-go-linux)/lib/x86_64-unknown-linux-gnu
-elif grep -qc 'espeak' "$lib/libsherpa-onnx-c-api.so"; then
+elif grep -qE 'espeak_|phonemize_eSpeak' "$lib/libsherpa-onnx-c-api.so"; then
   echo "$lib contains espeak-ng: it was built with text-to-speech" >&2
   exit 1
 fi
@@ -29,6 +29,13 @@ app=$root/usr/lib/prompter
 install -d "$app/lib" "$root/usr/bin" "$root/DEBIAN" dist
 # -r: the loader looks beside the program. -trimpath: no paths of this machine.
 go build -trimpath -ldflags "-s -w -X main.version=$version -r \$ORIGIN/lib" -o "$app/prompter" ./cmd/prompter
+chmod 755 "$app/prompter"
+# The Go module adds its own folder to the search path of the loader: blank it.
+perl -0777 -pi -e 's{(\$ORIGIN/lib)(:[^\0]*)}{$1 . "\0" x length $2}e' "$app/prompter"
+if grep -qF "$HOME" "$app/prompter"; then
+  echo "the program contains a path of this computer" >&2
+  exit 1
+fi
 install -m 644 "$lib/libsherpa-onnx-c-api.so" "$lib/libonnxruntime.so" "$app/lib/"
 ln -s ../lib/prompter/prompter "$root/usr/bin/prompter"
 install -Dm 644 packaging/prompter.desktop -t "$root/usr/share/applications"
