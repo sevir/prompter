@@ -18,7 +18,10 @@ import (
 )
 
 const (
-	timeout    = 5 * time.Second // changing the mode waits until the devices are released
+	// Changing the mode waits for the last translation, the devices and perhaps the load of
+	// a model from a slow disk.
+	timeout    = 20 * time.Second
+	sendTime   = time.Second // for a client to write its request
 	maxMessage = 4096
 )
 
@@ -99,13 +102,15 @@ func Listen(path string, handle func(Request) Reply) (*Server, error) {
 
 func serve(c net.Conn, handle func(Request) Reply) {
 	defer c.Close()
-	c.SetDeadline(time.Now().Add(timeout))
+	c.SetReadDeadline(time.Now().Add(sendTime))
 	var req Request
 	if err := json.NewDecoder(io.LimitReader(c, maxMessage)).Decode(&req); err != nil {
 		json.NewEncoder(c).Encode(Reply{Error: "bad request"})
 		return
 	}
-	json.NewEncoder(c).Encode(handle(req))
+	r := handle(req)
+	c.SetWriteDeadline(time.Now().Add(sendTime))
+	json.NewEncoder(c).Encode(r)
 }
 
 // Close removes the socket and waits for the requests in progress.

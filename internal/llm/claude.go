@@ -95,6 +95,7 @@ type session struct {
 	changed    chan struct{}    // closed and replaced when down changes
 	problem    *Error           // from the last answer, when the process survived it
 	slow       int              // deadlines missed in a row
+	stalled    int              // resets without an answer in a row
 	noClear    bool
 	noSeed     bool
 }
@@ -132,6 +133,10 @@ func (s *session) Ask(ctx context.Context, content string, onLine func(string)) 
 	defer cancel() // also tells the worker to interrupt an answer that we gave up on
 	defer context.AfterFunc(s.ctx, cancel)()
 	s.mu.Lock()
+	if ctx.Err() != nil { // a cancelled call that starts late must not end a newer one
+		s.mu.Unlock()
+		return Stats{}, ctx.Err()
+	}
 	if s.cancelLast != nil {
 		s.cancelLast()
 	}
@@ -499,6 +504,20 @@ func (s *session) seed(p *proc) error {
 // refused remembers that this CLI lacks a feature, and asks for a new process, because
 // the failed attempt may have left something in the conversation.
 func (s *session) refused(err error, what string, flag *bool) error {
+	s.mu.Lock()
+	if err == nil {
+		s.stalled = 0
+	}
+	if errors.Is(err, errStalled) {
+		// A busy computer explains one, but not one after another.
+		if s.stalled++; s.stalled < maxStalled {
+			s.mu.Unlock()
+			s.log.Warn("no answer to a local command, replacing the process", "feature", what)
+			return errRecycle
+		}
+		err = errRefused
+	}
+	s.mu.Unlock()
 	if !errors.Is(err, errRefused) {
 		return err
 	}

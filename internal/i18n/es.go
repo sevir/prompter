@@ -105,6 +105,7 @@ var es = map[Key]string{
 	"text.saved":           "Guardado en %s",
 	"text.save_failed":     "No se pudo guardar: %v",
 
+	"settings.broken":          "No se pudo leer el fichero de ajustes y se usan los de fábrica. Se ha guardado una copia.",
 	"settings.save_failed":     "No se pudieron guardar los ajustes: %v",
 	"settings.devices":         "Dispositivos",
 	"settings.microphone":      "Micrófono para las sugerencias",

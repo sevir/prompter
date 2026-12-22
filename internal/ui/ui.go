@@ -17,6 +17,8 @@ import (
 type Options struct {
 	Controller *session.Controller
 	Config     config.Config
+	// ConfigErr says that the settings file could not be read and where its copy is.
+	ConfigErr  error
 	SaveConfig func(config.Config) error
 	Devices    func(context.Context) ([]audio.Device, error)
 	Model      Model

@@ -11,7 +11,8 @@ import (
 const maxStatuses = 16
 
 // queue decouples a live capture from its reader. When it is full it drops the oldest
-// audio, so the reader always gets the most recent.
+// audio, down to a quarter of the limit: after a gap the reader has extra work, and with a
+// queue that stays full each piece of audio would follow another gap.
 type queue struct {
 	mu       sync.Mutex
 	events   []Event
@@ -34,7 +35,11 @@ func (q *queue) push(e Event) {
 	if e.Status != nil {
 		q.statuses++
 	}
-	for q.samples > q.limit && q.samples > len(e.Samples) {
+	keep := q.limit
+	if q.samples > q.limit {
+		keep /= 4
+	}
+	for q.samples > keep && q.samples > len(e.Samples) {
 		i := q.remove(func(e Event) bool { return len(e.Samples) > 0 })
 		for ; len(q.events[i].Samples) == 0; i++ {
 		}

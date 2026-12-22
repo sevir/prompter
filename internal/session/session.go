@@ -92,16 +92,17 @@ type TraceKind string
 
 // The steps reported to Deps.Trace.
 const (
-	TraceText    TraceKind = "text"
-	TraceAsk     TraceKind = "ask"
-	TraceShow    TraceKind = "show"
-	TraceCancel  TraceKind = "cancel"
-	TraceHide    TraceKind = "hide"
-	TraceLine    TraceKind = "line"
-	TraceAnswer  TraceKind = "answer"
-	TraceSegment TraceKind = "segment"
-	TraceSpanish TraceKind = "spanish"
-	TraceDraft   TraceKind = "draft"
+	TraceText     TraceKind = "text"
+	TraceAsk      TraceKind = "ask"
+	TraceShow     TraceKind = "show"
+	TraceCancel   TraceKind = "cancel"
+	TraceHide     TraceKind = "hide"
+	TraceWithdraw TraceKind = "withdraw"
+	TraceLine     TraceKind = "line"
+	TraceAnswer   TraceKind = "answer"
+	TraceSegment  TraceKind = "segment"
+	TraceSpanish  TraceKind = "spanish"
+	TraceDraft    TraceKind = "draft"
 )
 
 // Trace is one step. At is audio time; Wall is the time of the event.

@@ -31,6 +31,9 @@ type Asset struct {
 	// Files are the names to keep. A .tar.bz2 archive can have them under one folder; any
 	// other download is stored as the only file.
 	Files []string
+	// Sizes has the size of each file, to notice one that was cut by a power failure: the
+	// speech library ends the program when it reads such a file.
+	Sizes map[string]int64
 	// Unpacked is the total size of Files, to check the free space.
 	Unpacked int64
 }
@@ -73,7 +76,7 @@ func DefaultDir() (string, error) {
 // Path returns the location of a file of an asset.
 func (s *Store) Path(dir, file string) string { return filepath.Join(s.Dir, dir, file) }
 
-// Installed reports whether every file is present. Folders appear only after they have
+// Installed reports whether every file is present and complete. Folders appear only after they have
 // been verified, so there is no need to read the files again.
 func (s *Store) Installed() bool {
 	for _, a := range s.Assets {
@@ -87,6 +90,8 @@ func (s *Store) Installed() bool {
 func (s *Store) has(a Asset) bool {
 	for _, f := range a.Files {
 		if fi, err := os.Stat(s.Path(a.Dir, f)); err != nil || !fi.Mode().IsRegular() || fi.Size() == 0 {
+			return false
+		} else if want, ok := a.Sizes[f]; ok && fi.Size() != want {
 			return false
 		}
 	}
@@ -118,6 +123,10 @@ func (s *Store) Download(ctx context.Context, progress func(done, total int64)) 
 	defer lock.Close()
 	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		return ErrBusy
+	}
+	old, _ := filepath.Glob(filepath.Join(s.Dir, ".unpack-*")) // from a program that was killed
+	for _, dir := range old {
+		os.RemoveAll(dir)
 	}
 	if err := s.checkSpace(); err != nil {
 		return err
@@ -296,6 +305,9 @@ func (s *Store) fetch(ctx context.Context, a Asset, part string, progress func(i
 	if have < a.Size {
 		return io.ErrUnexpectedEOF
 	}
+	if err := f.Sync(); err != nil {
+		return err
+	}
 	return f.Close()
 }
 
@@ -357,6 +369,10 @@ func unpack(ctx context.Context, archive, dir string, files []string) error {
 			return err
 		}
 		if _, err := io.Copy(out, r); err != nil {
+			out.Close()
+			return err
+		}
+		if err := out.Sync(); err != nil {
 			out.Close()
 			return err
 		}

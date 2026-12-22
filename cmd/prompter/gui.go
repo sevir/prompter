@@ -3,8 +3,10 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"os"
+	"sync"
 
 	"github.com/sevir/prompter/internal/audio"
 	"github.com/sevir/prompter/internal/config"
@@ -31,14 +33,18 @@ func deps(store *model.Store, log *slog.Logger) session.Deps {
 
 func gui(ctx context.Context) error {
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	cfg, err := loadConfig()
-	if err != nil {
-		// The broken file is kept until the user changes a setting.
-		log.Error("using the default settings", "err", err)
-	}
 	cfgPath, err := config.Path()
 	if err != nil {
 		return err
+	}
+	cfg, broken := config.Load(cfgPath)
+	if broken != nil {
+		backup, err := config.Backup(cfgPath)
+		log.Error("using the default settings", "err", broken, "copy", backup)
+		if err != nil {
+			return fmt.Errorf("%w, and it cannot be copied: %w", broken, err)
+		}
+		broken = fmt.Errorf("%w (%s)", broken, backup)
 	}
 	store, err := modelStore()
 	if err != nil {
@@ -52,7 +58,8 @@ func gui(ctx context.Context) error {
 	defer ctl.Close()
 
 	commands := make(chan string, 8)
-	h := handler{ctl: ctl, ready: store.Installed, window: commands, save: func(c config.Config) error { return c.Save(cfgPath) }}
+	save := saver(ctl, cfgPath)
+	h := handler{ctl: ctl, ready: store.Installed, window: commands, save: save}
 	server, err := ipc.Listen(socket, h.handle)
 	if errors.Is(err, ipc.ErrRunning) {
 		_, err := ipc.Call(ctx, socket, ipc.Request{Command: "show"})
@@ -67,7 +74,8 @@ func gui(ctx context.Context) error {
 	return ui.Run(ui.Options{
 		Controller: ctl,
 		Config:     cfg,
-		SaveConfig: func(c config.Config) error { return c.Save(cfgPath) },
+		ConfigErr:  broken,
+		SaveConfig: save,
 		Devices:    audio.ListDevices,
 		Model:      store,
 		Checks: func(ctx context.Context) []ui.Check {
@@ -81,6 +89,17 @@ func gui(ctx context.Context) error {
 		Log:      log,
 		Version:  version,
 	})
+}
+
+// saver returns a function that saves the settings in use, whatever its argument is: the
+// window and the socket can save at the same time, and the last file must not be an old one.
+func saver(ctl *session.Controller, path string) func(config.Config) error {
+	var mu sync.Mutex
+	return func(config.Config) error {
+		mu.Lock()
+		defer mu.Unlock()
+		return ctl.Config().Save(path)
+	}
 }
 
 // handler runs the commands that arrive through the socket.

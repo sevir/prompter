@@ -145,20 +145,22 @@ func (r *run) listen(ctx context.Context, src audio.Source, stream asr.Stream, m
 		if speaking {
 			speaking = false
 			m.speech(at, false)
+			r.c.update(func(s *State) { s.Speaking = false })
 		}
 	}
 	for {
 		select {
 		case <-ctx.Done():
+			restart() // keeps the last words
 			return nil
 		case cmd := <-r.commands:
 			m.command(at, cmd)
 		case e, ok := <-events:
-			if !ok {
+			if !ok || ctx.Err() != nil { // select picks at random when both are ready
+				restart() // closes what is pending when a file ends
 				if ctx.Err() != nil {
 					return nil
 				}
-				restart() // closes what is pending when a file ends
 				return failure
 			}
 			if e.Status != nil {
@@ -171,6 +173,7 @@ func (r *run) listen(ctx context.Context, src audio.Source, stream asr.Stream, m
 				continue
 			}
 			if e.Gap {
+				at = e.Pos // the lost audio is not silence
 				restart()
 			}
 			if started.IsZero() {
@@ -290,7 +293,19 @@ func newContinuing(r *run, b llm.Backend) *continuing {
 	}
 }
 
-func (m *continuing) speech(at time.Duration, active bool) { m.detector.Speech(at, active) }
+func (m *continuing) speech(at time.Duration, active bool) {
+	m.detector.Speech(at, active)
+	if !active {
+		return
+	}
+	m.r.c.mu.Lock()
+	an := m.answers[m.visible]
+	empty := an != nil && len(an.lines) == 0
+	m.r.c.mu.Unlock()
+	if empty {
+		m.do(m.detector.Withdraw(at))
+	}
+}
 
 func (m *continuing) text(at time.Duration, text string) {
 	m.whole = strings.TrimSpace(m.said + " " + strings.TrimSpace(text))
@@ -306,6 +321,13 @@ func (m *continuing) status() *llm.Error    { return m.service.Status() }
 func (m *continuing) command(at time.Duration, cmd command) {
 	switch cmd.kind {
 	case cmdSuggest:
+		m.r.c.mu.Lock()
+		for id, an := range m.answers {
+			if an.done && len(an.lines) == 0 {
+				m.detector.Failed(id)
+			}
+		}
+		m.r.c.mu.Unlock()
 		m.do(m.detector.Suggest(at))
 	case cmdDismiss:
 		m.do(m.detector.Dismiss(at))
@@ -333,6 +355,8 @@ func (m *continuing) do(actions []turn.Action) {
 			switch a.Kind {
 			case turn.Show:
 				m.visible = a.ID
+			case turn.Withdraw:
+				m.visible = 0
 			case turn.Cancel, turn.Hide:
 				an.cancel()
 				delete(m.answers, a.ID)
@@ -439,8 +463,12 @@ func (m *translating) status() *llm.Error {
 	return m.service.Status()
 }
 
+// finishTime is how long Stop waits for the translation of the last sentences.
+const finishTime = 2 * time.Second
+
 func (m *translating) close() {
 	if m.service != nil {
+		m.service.Finish(finishTime)
 		m.service.Close()
 	}
 }

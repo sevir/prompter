@@ -58,6 +58,9 @@ func listen(ctx context.Context, args []string, out io.Writer) error {
 	if !store.Installed() {
 		return fmt.Errorf("the speech models are missing; run: prompter download")
 	}
+	if !*offline && !cfg.PrivacyAccepted {
+		fmt.Fprintln(os.Stderr, "The transcribed text and the notes are sent to Claude. Use --offline to avoid it.")
+	}
 	log := slog.New(slog.DiscardHandler)
 	if *verbose {
 		log = slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug}))
@@ -138,7 +141,7 @@ func (p *printer) trace(t session.Trace) {
 	case session.TraceAsk:
 		p.asked[t.ID] = t.Wall.Add(-t.Silence) // the moment the speaker stopped
 		fmt.Fprintf(p.out, "%s  ask #%d   after %v of silence\n", at, t.ID, ms(t.Silence))
-	case session.TraceShow, session.TraceCancel, session.TraceHide:
+	case session.TraceShow, session.TraceCancel, session.TraceHide, session.TraceWithdraw:
 		fmt.Fprintf(p.out, "%s  %s #%d  silence %v\n", at, t.Kind, t.ID, ms(t.Silence))
 	case session.TraceLine:
 		delay := t.Wall.Sub(p.asked[t.ID])

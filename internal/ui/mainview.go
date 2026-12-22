@@ -171,8 +171,15 @@ func (a *app) session(c *ui.Context, width, height float32) {
 	})
 }
 
+func (a *app) configBanner(c *ui.Context) {
+	if a.o.ConfigErr != nil {
+		noticeBox(c, notice{Text: a.t("settings.broken"), Fix: oneLine(a.o.ConfigErr)})
+	}
+}
+
 // banners show what does not work, above everything else.
 func (a *app) banners(c *ui.Context) {
+	a.configBanner(c)
 	if !a.modelReady {
 		a.modelCard(c)
 	}

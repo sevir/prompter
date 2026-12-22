@@ -48,6 +48,8 @@ const (
 	Cancel
 	// Hide removes the visible answer to request ID.
 	Hide
+	// Withdraw stops showing request ID, but its answer can still be shown later.
+	Withdraw
 )
 
 func (k Kind) String() string {
@@ -60,6 +62,8 @@ func (k Kind) String() string {
 		return "cancel"
 	case Hide:
 		return "hide"
+	case Withdraw:
+		return "withdraw"
 	}
 	return "unknown"
 }
@@ -80,6 +84,10 @@ type request struct {
 	id   int
 	key  string // normalised text the request was made for
 	live bool
+	// failed means that the answer came without suggestions.
+	failed bool
+	// manual means that the user asked to see it.
+	manual bool
 }
 
 // Detector turns speech activity and transcript updates into actions.
@@ -169,10 +177,39 @@ func (d *Detector) Suggest(at time.Duration) []Action {
 		d.shownWords = d.words
 	}
 	var out []Action
+	if d.pending.live && d.pending.failed {
+		out = append(out, d.action(Cancel, d.pending.id, at))
+		d.pending = request{}
+	}
 	if !d.pending.live {
 		out = append(out, d.ask(at))
 	}
+	d.pending.manual = true
 	return append(out, d.show(at)...)
+}
+
+// Withdraw takes back a visible answer that has no suggestions yet, because the speaker went
+// on: they would appear in the middle of the next words. It is pending again, so it can be
+// shown if there was no speech after all. It does nothing when the user asked for the answer.
+func (d *Detector) Withdraw(at time.Duration) []Action {
+	if !d.visible.live || d.visible.manual {
+		return nil
+	}
+	if d.pending.live || d.visible.key != d.key {
+		a := d.action(Hide, d.visible.id, at)
+		d.visible = request{}
+		return []Action{a}
+	}
+	d.pending, d.visible = d.visible, request{}
+	return []Action{d.action(Withdraw, d.pending.id, at)}
+}
+
+// Failed reports that the answer to request id has no suggestions. The next Suggest then
+// asks again. There is no automatic request for the same text.
+func (d *Detector) Failed(id int) {
+	if d.pending.id == id {
+		d.pending.failed = true
+	}
 }
 
 // Dismiss hides the suggestions and does not show new ones until there is new text.

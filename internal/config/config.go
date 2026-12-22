@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"time"
 )
 
 // Mode is what the application does with the transcript.
@@ -122,6 +123,16 @@ func Load(path string) (Config, error) {
 	}
 	c.Fix()
 	return c, nil
+}
+
+// Backup keeps the file at path under another name, so that Save does not destroy a file
+// that Load could not read. It returns the new name.
+func Backup(path string) (string, error) {
+	name := path + ".broken-" + time.Now().Format("20060102-150405")
+	if err := os.Link(path, name); err != nil {
+		return name, os.Rename(path, name) // some file systems have no links
+	}
+	return name, nil
 }
 
 // Save writes the settings through a temporary file, so a crash never leaves half a file.

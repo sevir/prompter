@@ -58,7 +58,9 @@ type Service struct {
 	mu          sync.Mutex
 	queue       []item
 	lastID      int
-	draft       string // open text waiting for a draft
+	open        int           // segments without a result
+	settled     chan struct{} // closed when open is 0, and replaced when it is not any more
+	draft       string        // open text waiting for a draft
 	lastDraft   string
 	draftAt     time.Time // start of the last draft
 	cancelDraft context.CancelFunc
@@ -79,7 +81,9 @@ func New(b llm.Backend, o Options, report func(Result)) *Service {
 	s := &Service{
 		o: o, session: b.Open(profile()), report: report, ctx: ctx, stop: cancel,
 		wake: make(chan struct{}, 1), done: make(chan struct{}), cancelDraft: func() {},
+		settled: make(chan struct{}),
 	}
+	close(s.settled)
 	go s.run()
 	return s
 }
@@ -89,6 +93,9 @@ func New(b llm.Backend, o Options, report func(Result)) *Service {
 func (s *Service) Add(seg Segment) {
 	s.mu.Lock()
 	s.queue = append(s.queue, item{Segment: seg})
+	if s.open++; s.open == 1 {
+		s.settled = make(chan struct{})
+	}
 	s.lastID = seg.ID
 	s.draft, s.lastDraft = "", ""
 	s.cancelDraft()
@@ -110,6 +117,17 @@ func (s *Service) Draft(text string) {
 
 // Status returns the last known problem, or nil.
 func (s *Service) Status() *llm.Error { return s.session.Status() }
+
+// Finish waits until every segment has its result, but not longer than limit.
+func (s *Service) Finish(limit time.Duration) {
+	s.mu.Lock()
+	settled := s.settled
+	s.mu.Unlock()
+	select {
+	case <-settled:
+	case <-time.After(limit):
+	}
+}
 
 // Close stops the work, reports what was waiting as cancelled and ends the session.
 func (s *Service) Close() error {
@@ -187,6 +205,11 @@ func (s *Service) translate(group []item) {
 	w := strings.Fields(s.previous + " " + text)
 	s.previous = strings.Join(w[max(0, len(w)-maxPrevious):], " ")
 	s.report(r)
+	s.mu.Lock()
+	if s.open -= len(group); s.open == 0 {
+		close(s.settled)
+	}
+	s.mu.Unlock()
 }
 
 // shouldRetry waits when the failure needs time to pass.

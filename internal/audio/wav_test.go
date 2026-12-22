@@ -224,20 +224,20 @@ func TestQueue(t *testing.T) {
 	q := newQueue(100)
 	status := func(s State) Event { return Event{Status: &Status{State: s}} }
 	q.push(status(Capturing))
-	for i := range 5 {
+	for i := range 5 { // the third and the fifth go over the limit
 		q.push(Event{Pos: time.Duration(i), Samples: make([]int16, 40)})
 	}
 	q.push(status(DeviceLost))
-	if len(q.events) != 4 || q.samples != 80 || q.dropped != 120 {
+	if len(q.events) != 3 || q.samples != 40 || q.dropped != 160 {
 		t.Fatalf("%d events, %d samples, %d dropped", len(q.events), q.samples, q.dropped)
 	}
-	if q.events[0].Status == nil || q.events[1].Pos != 3 || !q.events[1].Gap || q.events[2].Gap || q.events[3].Status == nil {
+	if q.events[0].Status == nil || q.events[1].Pos != 4 || !q.events[1].Gap || q.events[2].Status == nil {
 		t.Errorf("events %+v", q.events)
 	}
 	for range 100 {
 		q.push(status(Stalled))
 	}
-	if q.statuses != maxStatuses || len(q.events) != maxStatuses+2 {
+	if q.statuses != maxStatuses || len(q.events) != maxStatuses+1 {
 		t.Errorf("%d statuses, %d events", q.statuses, len(q.events))
 	}
 }

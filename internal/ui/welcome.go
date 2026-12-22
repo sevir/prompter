@@ -20,6 +20,7 @@ func (a *app) welcome(c *ui.Context, narrow bool) {
 					ui.Text(c, a.t("welcome.title")).FontSize(sizeTitle).FontWeight(650)
 					ui.Text(c, a.t("welcome.lead")).LineHeight(1.5).TextColor(c.Theme().TextMuted)
 				})
+				a.configBanner(c)
 				card(c).Shrink(0).Gap(14).Children(func() { a.privacy(c) })
 				if !a.modelReady {
 					a.modelCard(c)

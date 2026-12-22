@@ -86,6 +86,10 @@ func (s *session) Ask(ctx context.Context, content string, onLine func(string)) 
 	defer context.AfterFunc(s.ctx, cancel)()
 
 	s.b.mu.Lock()
+	if ctx.Err() != nil {
+		s.b.mu.Unlock()
+		return llm.Stats{}, ctx.Err()
+	}
 	if s.cancelLast != nil {
 		s.cancelLast()
 	}

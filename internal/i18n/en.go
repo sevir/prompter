@@ -105,6 +105,7 @@ var en = map[Key]string{
 	"text.saved":           "Saved to %s",
 	"text.save_failed":     "Could not save: %v",
 
+	"settings.broken":          "The settings file could not be read, so the default settings are in use. A copy was kept.",
 	"settings.save_failed":     "Could not save the settings: %v",
 	"settings.devices":         "Devices",
 	"settings.microphone":      "Microphone for suggestions",

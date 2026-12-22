@@ -249,6 +249,11 @@ func (p *proc) initialize(ctx context.Context) error {
 // the conversation is then unknown.
 var errRefused = errors.New("not accepted by this CLI")
 
+// errStalled means that the CLI said nothing in time.
+var errStalled = errors.New("no answer to a local command")
+
+const maxStalled = 3
+
 // local sends a message that must be handled without the model and waits for its result.
 func (p *proc) local(ctx context.Context, msg any, wantReset bool) error {
 	if err := p.send(msg); err != nil {
@@ -261,7 +266,7 @@ func (p *proc) local(ctx context.Context, msg any, wantReset bool) error {
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-timeout:
-			return errRefused
+			return errStalled
 		case e, ok := <-p.events:
 			switch {
 			case !ok:
