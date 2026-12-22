@@ -46,12 +46,16 @@ Goroutines connected by bounded channels: a slow UI or network must never block 
 
 ### 4.1 Audio capture: `pw-record` child process
 
-MyGo's `audio` package only plays sound. Start with
-`pw-record --rate 16000 --channels 1 --format s16 --raw -` and read its standard output:
-no extra cgo, and PipeWire resamples. System audio is captured from the default sink's
-monitor (`-P '{ stream.capture.sink=true }'`). M0 must confirm the exact flags with
-PipeWire 1.6.8, the buffering delay and what happens when the default device changes.
-If the child process is not good enough, use libpipewire or `malgo` behind the same interface.
+**Confirmed by M0**, with two corrections ([details](spikes/audio.md)). MyGo's `audio`
+package only plays sound, so a `pw-record` child writes 16 kHz mono samples to a pipe: no
+extra cgo, and PipeWire resamples.
+
+- `pw-record` buffers its output in 128 ms blocks whatever `--latency` says. Run it through
+  `stdbuf -o0`: the delay falls from 111 ms to 17 ms (median).
+- Without `node.dont-fallback`, `node.dont-reconnect` and `node.dont-move`, a missing device
+  makes it record **another microphone, silently**. Always name the target and check the
+  link before reading.
+- "System default" is resolved by the application, which restarts the child when it changes.
 
 With loudspeakers the microphone also hears the other people. The first version recommends
 headphones; PipeWire's `echo-cancel` module is the later option.
@@ -116,34 +120,37 @@ claude -p --model claude-haiku-5-5 --effort low
   --input-format stream-json --output-format stream-json
   --include-partial-messages --verbose
   --tools "" --strict-mcp-config --setting-sources ""
+  --settings '{"crossSessionInbound":"refuse"}'
   --no-session-persistence --system-prompt "<mode prompt>"
 ```
 
-Run it in an empty directory. **Measured** with this command, four requests in one process,
-asking for three continuations of an unfinished sentence:
+Run it in an empty directory, with an environment built from an allowlist and
+`CLAUDE_CODE_DISABLE_ATTACHMENTS=1`. That variable is **mandatory**: `--tools ""` does not
+stop the CLI from expanding `@/path` in a message and sending that file to the model.
 
-| Request | First text | Complete |
-|---|---|---|
-| 1 (includes process start) | 0.77 s | 1.29 s |
-| 2 | 0.48 s | 0.77 s |
-| 3 | 0.55 s | 0.80 s |
-| 4 | 0.72 s | 0.98 s |
+**Measured** ([details](spikes/claude.md)), milliseconds, process already running:
 
-Small sample on one network, but it supports the approach. Two observations: the first answer
-had four lines instead of three, so the parser must tolerate that; and the CLI reported about
-$0.0002 to $0.0003 cumulative for the session, so cost is not a constraint.
+| Mode | Requests | First line, median / p95 | All lines, median / p95 |
+|---|---|---|---|
+| Continue | 24 | 812 / 925 | 983 / 1120 |
+| Translate | 14 | 750 / 986 | same |
+
+One network and one evening. Cost is not a constraint.
 
 Design rules:
 
-- `Backend` interface, with `claude-cli` first. A direct API backend (`anthropic-sdk-go`,
-  API key) can come later and is the correct choice if the app is offered to other people:
-  Anthropic does not allow third-party products to offer claude.ai login without approval.
+- `Backend` interface, with the CLI first. A direct API backend (`anthropic-sdk-go`, API key)
+  can come later and is the correct choice if the app is offered to other people: Anthropic
+  does not allow third-party products to offer claude.ai login without approval.
 - Do not use `--bare`: it ignores the subscription login. The documentation says it will
   become the default for `-p`, so detect an authentication failure and explain it.
-- One process per mode, plus a warm spare. History grows with every request, so replace the
-  process after N turns or M tokens, passing a short summary of recent text.
-- Cancelling: M0 checks the stream-json interrupt control message used by the SDK. The simple
-  alternative is to ignore the late answer and continue on the spare process.
+- Two processes for the active mode. Each request is independent: after an answer, `/clear`
+  and a few example turns reset the conversation in 30 to 65 ms without a model call. Growth
+  of the history is not a latency problem; old answers leaking into new ones is.
+- The example turns are what gives exactly three lines and avoids slow "thinking" answers.
+- Cancelling: the `interrupt` control message ends a turn in 3 to 13 ms.
+- `/clear`, the seeds and `interrupt` on stdin are not a documented interface. A contract
+  test (`PROMPTER_REAL_CLAUDE=1`) covers them; run it when the CLI is updated.
 - Show a clear state for: `claude` missing, not signed in, rate limited, offline. The
   transcript keeps working in all of them.
 - The profile is configurable (`CLAUDE_CONFIG_DIR`), because the user has several accounts.
@@ -161,18 +168,21 @@ for the Spanish text. Unfinished text can be translated as a dimmed draft at a l
 replaced when the segment closes. A glossary keeps product names unchanged.
 
 In both modes the transcript is delimited and described as data: a voice in a call saying
-"ignore your instructions" must not matter. With no tools, the worst case is a bad line.
+"ignore your instructions" must not matter. With no tools **and no attachments** (4.4), the
+worst case is a bad line. Asking the model not to invent facts reduces the problem but does
+not remove it, so lines with figures, dates or names that are not in the input are dropped.
 
 ### 4.6 UI: MyGo
 
-`github.com/egoist/mygo`, pure Go, GPU rendered; v0.11.1 is the latest version and v0.9.2 is
-the one reviewed here. M0 selects and pins one.
+`github.com/egoist/mygo`, pure Go, GPU rendered, pinned at **v0.11.1**, the last 0.x version.
+1.0 is in beta with another UI model and needs GTK 4 libraries that this machine lacks
+([details](spikes/overlay.md)).
 
 **Overlay.** `Frameless`, `Transparent`, `AlwaysOnTop` and `SkipTaskbar`, with no parent.
-According to MyGo's `docs/windows.md`, on COSMIC, KDE, Sway and Hyprland this becomes a
-layer-shell surface above full-screen windows that takes the keyboard only when clicked.
-Do **not** use `Panel: true`: on Wayland it keeps the keyboard while visible, which would
-steal it from the meeting. `SetInputRegion` can let clicks through. GNOME has no layer shell,
+On COSMIC this becomes a surface on the layer-shell overlay layer. **MyGo's documentation says
+that it takes the keyboard only when clicked; on COSMIC that is false**: it takes it each time
+it appears. `internal/ui` maps the surface itself with keyboard mode `none`, which fixes it.
+Do **not** use `Panel: true` either. The overlay lets all clicks through. GNOME has no layer shell,
 so the overlay is an ordinary window there.
 
 Place it near the camera, so the user's eyes stay on the call: large text, three lines, high
