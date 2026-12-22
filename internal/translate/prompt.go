@@ -2,6 +2,7 @@ package translate
 
 import (
 	"errors"
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -95,10 +96,15 @@ var (
 	saysModel = regexp.MustCompile(`(?i)(claude|assist|asist|model|interpret|intérpret|text|segment)`)
 )
 
-// check returns the translation in one line, or ErrBadAnswer.
+// bad says which check failed. It has sizes only: the error can end in a log.
+func bad(reason, source, answer string) error {
+	return fmt.Errorf("%w: %s (%d words for %d)", ErrBadAnswer, reason, turn.WordCount(answer), turn.WordCount(source))
+}
+
+// check returns the translation in one line, or an error that wraps ErrBadAnswer.
 func check(source string, lines []string) (string, error) {
 	if len(lines) != 1 {
-		return "", ErrBadAnswer
+		return "", bad(fmt.Sprintf("%d lines", len(lines)), source, strings.Join(lines, " "))
 	}
 	answer := lines[0]
 	if !strings.ContainsAny(source, "\"“”«»") {
@@ -106,15 +112,20 @@ func check(source string, lines []string) (string, error) {
 	}
 	key := turn.Normalize(answer)
 	switch {
-	case key == "", strings.ContainsAny(answer, "<>"),
-		turn.WordCount(answer) > 2*turn.WordCount(source)+10,
-		refusal.MatchString(strings.ReplaceAll(answer, "’", "'")) && !saysCannot.MatchString(strings.ReplaceAll(source, "’", "'")),
-		aboutItself.MatchString(answer) && !saysModel.MatchString(source):
-		return "", ErrBadAnswer
+	case key == "":
+		return "", bad("no words", source, answer)
+	case strings.ContainsAny(answer, "<>"):
+		return "", bad("tags", source, answer)
+	case turn.WordCount(answer) > 2*turn.WordCount(source)+10:
+		return "", bad("too long", source, answer)
+	case refusal.MatchString(strings.ReplaceAll(answer, "’", "'")) && !saysCannot.MatchString(strings.ReplaceAll(source, "’", "'")):
+		return "", bad("refusal", source, answer)
+	case aboutItself.MatchString(answer) && !saysModel.MatchString(source):
+		return "", bad("about itself", source, answer)
 	}
 	for _, s := range seeds {
 		if key == turn.Normalize(s.out) && turn.Normalize(source) != turn.Normalize(s.in.segment) && turn.Normalize(source) != key {
-			return "", ErrBadAnswer
+			return "", bad("an example", source, answer)
 		}
 	}
 	return answer, nil
