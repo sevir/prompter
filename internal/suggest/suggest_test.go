@@ -167,3 +167,17 @@ func TestSeedsPassOurOwnChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAvoid(t *testing.T) {
+	in := Input{Unfinished: "I think we should", Avoid: []string{"wait a bit more", "ask the others"}}
+	if m := message(in); !strings.Contains(m, "<rejected>wait a bit more / ask the others</rejected>") {
+		t.Errorf("message %q", m)
+	}
+	c := newChecker(in)
+	if _, ok := c.check("Wait a bit more."); ok {
+		t.Error("a rejected line came back")
+	}
+	if _, ok := c.check("try it with a small group"); !ok {
+		t.Error("a new line was dropped")
+	}
+}

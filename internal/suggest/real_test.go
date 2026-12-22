@@ -64,7 +64,7 @@ func TestRealClaude(t *testing.T) {
 	for _, c := range realCases {
 		said, unfinished := Split(c.transcript)
 		var got []string
-		st, err := s.Ask(t.Context(), Input{c.notes, said, unfinished}, func(l string) { got = append(got, l) })
+		st, err := s.Ask(t.Context(), Input{Notes: c.notes, Said: said, Unfinished: unfinished}, func(l string) { got = append(got, l) })
 		t.Logf("« %s » %v", unfinished, err)
 		for _, l := range rec.raw {
 			mark := "  "

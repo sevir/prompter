@@ -14,6 +14,7 @@ type Input struct {
 	Notes      string // facts about the situation, written by the user
 	Said       string // earlier speech
 	Unfinished string
+	Avoid      []string // lines already offered for this sentence
 }
 
 // ErrNothingToContinue means that Input.Unfinished has no words.

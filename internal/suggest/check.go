@@ -65,6 +65,9 @@ func newChecker(in Input) *checker {
 	for _, w := range tokens(in.Notes + " " + in.Said + " " + in.Unfinished) {
 		c.known[key(w)] = true
 	}
+	for _, l := range in.Avoid {
+		c.seen[lineID(l)] = true
+	}
 	if w := strings.Fields(in.Unfinished); len(w) > 0 {
 		c.last = normal(w[len(w)-1])
 	}
@@ -81,12 +84,7 @@ func (c *checker) check(raw string) (string, bool) {
 			return "", false
 		}
 	}
-	id := strings.Join(strings.Fields(strings.Map(func(r rune) rune {
-		if unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsSpace(r) {
-			return unicode.ToLower(r)
-		}
-		return -1
-	}, line)), " ")
+	id := lineID(line)
 	if c.count == maxLines || id == "" || c.seen[id] || len(strings.Fields(line)) > maxWords ||
 		strings.ContainsAny(line, "<>") || refusal.MatchString(strings.ReplaceAll(line, "’", "'")) || c.invents(line) {
 		return "", false
@@ -94,6 +92,16 @@ func (c *checker) check(raw string) (string, bool) {
 	c.seen[id] = true
 	c.count++
 	return line, true
+}
+
+// lineID makes lines that differ only in case or punctuation equal.
+func lineID(line string) string {
+	return strings.Join(strings.Fields(strings.Map(func(r rune) rune {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsSpace(r) {
+			return unicode.ToLower(r)
+		}
+		return -1
+	}, line)), " ")
 }
 
 func strip(line string) string {
