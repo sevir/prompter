@@ -1,0 +1,22 @@
+# Quality gates, run with `sluice verify` or the Sluice MCP server. No hook is wired.
+version = 1
+
+[defaults]
+agent_hook_policy = "fail-fast"
+human_hook_policy = "wait"
+tail_lines = 60
+
+[gates.fmt]
+cmd = "out=$(gofmt -l cmd internal); echo \"$out\"; test -z \"$out\""
+weight = 1
+timeout = "1m"
+
+[gates.vet]
+cmd = "GOTOOLCHAIN=go1.27.3 go vet ./..."
+weight = 2
+timeout = "10m"
+
+[gates.test]
+cmd = "GOTOOLCHAIN=go1.27.3 go test -race -p 4 ./..."
+weight = "auto"
+timeout = "15m"
