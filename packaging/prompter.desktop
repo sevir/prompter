@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Prompter
+GenericName=Speaking assistant
+GenericName[es]=Asistente para hablar
+Comment=Suggests how to continue when you stop to think, and shows live captions in Spanish
+Comment[es]=Te sugiere cómo seguir cuando te quedas en blanco y traduce al español lo que oyes
+Exec=prompter
+Icon=prompter
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=speech;captions;translate;subtítulos;traducir;
+StartupNotify=false

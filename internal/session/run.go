@@ -17,13 +17,16 @@ import (
 )
 
 const (
-	// A stream is renewed in a long silence after this time, so that its context does not
-	// grow for hours.
-	renewAfter   = 10 * time.Minute
+	// A stream is renewed in a long silence after this time: reading its text costs more the
+	// longer it gets.
+	renewAfter   = 5 * time.Minute
 	renewSilence = 3 * time.Second
 	levelEvery   = 100 * time.Millisecond
 	// levelStep is the smallest change of the level that is worth a redraw.
 	levelStep = 0.02
+	// Transcription is late from the first limit until it is under the second one.
+	lateFrom  = 1500 * time.Millisecond
+	lateUntil = 500 * time.Millisecond
 )
 
 type commandKind int
@@ -78,13 +81,6 @@ type mode interface {
 }
 
 func (r *run) main(ctx context.Context) error {
-	rec, err := r.c.recognizer(ctx, r.cfg.Mode)
-	if ctx.Err() != nil {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
 	input, device, language := audio.Microphone, r.cfg.Continue.Microphone, "en"
 	if r.cfg.Mode == config.Translate {
 		t := r.cfg.Translate
@@ -92,6 +88,13 @@ func (r *run) main(ctx context.Context) error {
 		if t.Source == "system" {
 			input = audio.System
 		}
+	}
+	rec, err := r.c.recognizer(ctx, language == "en")
+	if ctx.Err() != nil {
+		return nil
+	}
+	if err != nil {
+		return err
 	}
 	stream, err := rec.NewStream(language)
 	if err != nil {
@@ -128,6 +131,8 @@ func (r *run) listen(ctx context.Context, src audio.Source, stream asr.Stream, m
 		level     meter
 		checkedAt time.Duration
 		failure   error
+		started   time.Time // when position 0 was captured
+		late      bool
 	)
 	restart := func() {
 		stream.Flush()
@@ -168,6 +173,9 @@ func (r *run) listen(ctx context.Context, src audio.Source, stream asr.Stream, m
 			if e.Gap {
 				restart()
 			}
+			if started.IsZero() {
+				started = time.Now().Add(-e.Pos)
+			}
 			at = e.Pos + time.Duration(len(e.Samples))*time.Second/audio.SampleRate
 			stream.Write(e.Samples)
 
@@ -189,6 +197,11 @@ func (r *run) listen(ctx context.Context, src audio.Source, stream asr.Stream, m
 			if at-checkedAt >= time.Second {
 				checkedAt = at
 				r.checkStatus(m)
+				if lag := time.Since(started) - at; late != (lag > lateFrom || late && lag > lateUntil) {
+					late = !late
+					r.c.deps.Log.Warn("transcription delay changed", "late", late, "lag", lag)
+					r.c.update(func(s *State) { s.Late = late })
+				}
 			}
 			if !speaking && activity.Quiet >= renewSilence && at-began >= renewAfter {
 				restart()

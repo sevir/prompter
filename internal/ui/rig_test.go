@@ -187,7 +187,7 @@ func with(t *testing.T, s setup, f func(*rig)) {
 			},
 		}
 		r.ctrl = session.New(s.cfg, session.Deps{
-			Recognizer: func(context.Context, config.Mode) (asr.Recognizer, error) {
+			Recognizer: func(context.Context, bool) (asr.Recognizer, error) {
 				return &asrtest.Recognizer{Words: s.words}, nil
 			},
 			Source:  func(audio.Input, string) audio.Source { return r.source },

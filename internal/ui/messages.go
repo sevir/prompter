@@ -93,6 +93,8 @@ func notices(l i18n.Lang, s session.State, now time.Time) []notice {
 	}
 	if n, ok := audioNotice(l, s.Audio); ok {
 		out = append(out, n)
+	} else if s.Late {
+		out = append(out, notice{Text: l.T("audio.late"), Fix: l.T("audio.late_fix")})
 	}
 	if s.Problem != nil {
 		out = append(out, claudeNotice(l, s.Problem, now))

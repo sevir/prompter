@@ -65,33 +65,32 @@ headphones; PipeWire's `echo-cancel` module is the later option.
 It has to be a **streaming** model. Whisper-style models work on finished segments, and
 re-running them on a growing buffer adds delay and makes the text flicker.
 
-| Candidate | For | Against |
+**Changed by M0** ([details](spikes/asr.md), [ADR 0001](adr/0001-one-speech-model-per-mode.md)):
+one model per mode, instead of Nemotron 3.5 for both.
+
+| | Continue, and translation from English | Translation from other languages |
 |---|---|---|
-| **Nemotron 3.5 ASR Streaming 0.6B** (default) | 80 to 1120 ms chunks; punctuation; language detection; English and Spanish in its best tier | English is weaker than Spanish on its own benchmark |
-| Nemotron Speech Streaming EN 0.6B | English only, recommended by NVIDIA for English-only use | A second model to download |
-| Whisper family | Well known, many languages | Not streaming |
-| Voxtral Mini 4B Realtime, Qwen3-ASR | Streaming, multilingual | Heavier; need a separate Python or vLLM server |
-| Kyutai STT 2.6B | Streaming | 2.5 s delay, too late for this use |
+| Model | Nemotron Speech Streaming EN 0.6B, 160 ms, int8 | Nemotron 3.5 ASR Streaming 0.6B, 560 ms, int8 |
+| Errors, English with a Spanish accent | **10.3 %** | 14.4 % (its 160 ms build) |
+| Errors, Spanish (FLEURS) | - | 5.7 % |
+| CPU with 2 threads | 1.3 cores | 0.5 cores |
+| Memory | 0.95 GB | 1.0 GB |
 
-FLEURS word error rate from the 3.5 [model card](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b),
-language given: English 9.43 % at 80 ms, 8.88 % at 160 ms, 7.99 % at 560 ms; Spanish 4.87 %,
-4.64 %, 4.26 %. Its license is OpenMDW-1.1, which allows commercial use.
+- Partial text only grows. The final text settles 161 ms after the last word in the median
+  and 519 ms at the 95th percentile; 0.32 s of silence added when the speaker stops lowers
+  that percentile to 385 ms.
+- A new stream needs 0.5 s of silence first, or it loses the first word.
+- On a very busy computer (load average 42) the 160 ms model falls seconds behind. The
+  application shows that state.
+- Not measured: José's own voice.
 
-Proposal: **3.5 int8, 160 ms chunks**, for both modes. M0 compares it with the English model
-and with 560 ms chunks on José's own voice, because accent matters more than FLEURS.
-[sherpa-onnx documentation](https://k2-fsa.github.io/sherpa/onnx/nemo/nemotron-streaming.html):
-the language is set per stream (`SetOption("language", "en")`). The 160 ms archive is a
-475 MB download.
+Considered and rejected: Whisper (not streaming), Voxtral Mini 4B Realtime and Qwen3-ASR
+(need a separate server), Kyutai STT 2.6B (2.5 s delay).
 
-Runtime: `github.com/k2-fsa/sherpa-onnx-go` v1.13.8 (cgo, prebuilt Linux libraries). The
-documentation reports a real-time factor of 0.16 on one thread for the English 560 ms build,
-so CPU should be enough; smaller chunks cost more and must be measured. The Go module's
-libraries are assumed CPU-only; CUDA would need our own build. Reports of bad transcripts
-with old versions or with endpointing enabled exist, so compare against a reference decode.
-
-License note: sherpa-onnx's prebuilt static libraries were found in another project to
-contain espeak-ng (GPL-3) because of text-to-speech. Before distributing binaries, check the
-libraries used by the Go module; build with `SHERPA_ONNX_ENABLE_TTS=OFF` if needed.
+Runtime: `github.com/k2-fsa/sherpa-onnx-go` v1.13.8 on CPU. **Its prebuilt library contains
+espeak-ng (GPL-3).** Packages use our own build without text-to-speech
+(`scripts/build-sherpa.sh`). The English model has the NVIDIA Open Model License and 3.5 has
+OpenMDW-1.1; the application downloads both from upstream and does not redistribute them.
 
 ### 4.3 Pause detection
 
@@ -103,8 +102,9 @@ the sentence looks unfinished. Two thresholds hide the model's latency:
 
 If speech returns before `T_show`, discard the request: normal pauses stay invisible. If the
 transcript is unchanged since the last request, reuse its answer. Both thresholds are
-settings. An unfinished ending ("because", "the", "so we should") can lower `T_show`; a
-finished sentence can raise it. A manual command asks for suggestions at once.
+settings. An unfinished ending ("because", "the", "so we should") lowers `T_show`; a
+finished sentence raises it. The recognisers write a full stop only when the next sentence
+begins, so its absence says nothing: the last words decide. A manual command asks for suggestions at once.
 
 Suggestions stay while the user reads them aloud and fade after a few new words, so the
 overlay does not empty just as they start reading.
@@ -201,12 +201,14 @@ it exists.
 
 | Step | Time after the last word |
 |---|---|
-| Silence reaches `T_ask`; recogniser catches up in parallel | 350 ms |
-| Claude's first text | 850 to 1,100 ms |
-| All three lines | 1,150 to 1,350 ms |
+| Request sent, after `T_ask` | 350 ms |
+| The text changed late, in about one case of ten: new request | 400 to 550 ms |
+| First suggestion, median | about 1.2 to 1.3 s |
+| All three lines, median | about 1.4 s |
 
-Based on requests 2 to 4 above; recognition delay is not measured yet. Target: first
-suggestion visible within 1.2 s in the median and 2 s at the 95th percentile.
+From the measurements in the spikes and from runs of the whole program on WAV files, which
+gave 1.3 to 1.4 s for the first line. Target: 1.3 s in the median and 2 s at the 95th
+percentile. The first version of this document said 1.2 s.
 
 ## 5. Privacy and security
 
@@ -221,9 +223,10 @@ suggestion visible within 1.2 s in the median and 2 s at the 95th percentile.
 
 | Risk | Effect | Answer |
 |---|---|---|
-| Recognition errors with a Spanish accent | Wrong suggestions | Compare models on José's voice in M0; send recent context |
+| Recognition errors with a Spanish accent | Wrong suggestions | English model for continue mode; compare on José's voice; send recent context |
 | Suggestions distract more than they help | Product fails | `T_show`, manual-only option, early real use before polishing |
-| Overlay does not behave as documented on COSMIC | Loses focus or hides | First thing tested in M0 |
+| Overlay does not behave as documented on COSMIC | Loses focus or hides | Fixed for the focus (4.6); full screen still to be checked on a monitor |
+| The model invents facts or refuses a sentence | Wrong or missing lines | Filters, one retry, lines are presented as wording and not as facts |
 | CLI options or protocol change | No suggestions | One small adapter, a contract test, version shown in diagnostics |
 | Subscription limits shared with coding work | Service stops mid-call | Clear state, fewer drafts, later the API backend |
 | cgo libraries complicate packaging | Harder install | Ship the libraries beside the binary; .deb first |

@@ -32,6 +32,8 @@ var en = map[Key]string{
 	"status.ended":      "Listening stopped: %v",
 
 	"audio.lost":         "The audio device is missing. I will go on when it is back.",
+	"audio.late":         "The computer is too busy: the text is late.",
+	"audio.late_fix":     "Close other heavy programs.",
 	"audio.stalled":      "No audio is arriving. Trying again…",
 	"audio.failed":       "Cannot capture audio: %v",
 	"audio.failed_short": "Cannot capture audio",

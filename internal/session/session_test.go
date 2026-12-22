@@ -29,7 +29,7 @@ type rig struct {
 func newRig(cfg config.Config, words []asrtest.Word, replies ...llmtest.Reply) *rig {
 	r := &rig{rec: &asrtest.Recognizer{Words: words}, src: &asrtest.Source{Length: time.Hour}, backend: llmtest.New(replies...)}
 	r.Controller = New(cfg, Deps{
-		Recognizer: func(context.Context, config.Mode) (asr.Recognizer, error) { return r.rec, nil },
+		Recognizer: func(context.Context, bool) (asr.Recognizer, error) { return r.rec, nil },
 		Source: func(i audio.Input, d string) audio.Source {
 			r.input, r.device = i, d
 			return r.src
@@ -226,6 +226,46 @@ func TestProblemIsShown(t *testing.T) {
 		after(5 * time.Second)
 		if s := r.State(); s.Problem != e || s.Suggestions.Visible || s.Transcript == "" {
 			t.Errorf("got %+v", s)
+		}
+	})
+}
+
+func TestLate(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newRig(config.Default(), nil)
+		r.rec.Slow = 30 * time.Millisecond // for each 20 ms of audio
+		defer r.Close()
+		r.Start()
+		after(2 * time.Second)
+		if r.State().Late {
+			t.Error("late too early")
+		}
+		after(6 * time.Second)
+		if !r.State().Late {
+			t.Error("not late")
+		}
+	})
+}
+
+func TestModelForLanguage(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		cfg := config.Default()
+		cfg.Mode, cfg.Translate.Language = config.Translate, "en"
+		r := newRig(cfg, nil)
+		defer r.Close()
+		var english []bool
+		r.deps.Recognizer = func(_ context.Context, e bool) (asr.Recognizer, error) {
+			english = append(english, e)
+			return r.rec, nil
+		}
+		r.Start()
+		after(time.Second)
+		r.EditConfig(func(c *config.Config) { c.Mode = config.Continue })
+		after(time.Second)
+		r.EditConfig(func(c *config.Config) { c.Mode, c.Translate.Language = config.Translate, "auto" })
+		after(time.Second)
+		if !slices.Equal(english, []bool{true, false}) {
+			t.Errorf("models loaded: %v", english)
 		}
 	})
 }

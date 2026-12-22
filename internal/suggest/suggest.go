@@ -32,12 +32,32 @@ func (s *Service) Ask(ctx context.Context, in Input, onLine func(string)) (llm.S
 	if strings.TrimSpace(llm.CleanText(in.Unfinished)) == "" {
 		return llm.Stats{}, ErrNothingToContinue
 	}
-	c := newChecker(in)
-	return s.session.Ask(ctx, message(in), func(raw string) {
-		if line, ok := c.check(raw); ok {
-			onLine(line)
-		}
-	})
+	shown := 0
+	ask := func() (llm.Stats, error) {
+		c := newChecker(in)
+		return s.session.Ask(ctx, message(in), func(raw string) {
+			if line, ok := c.check(raw); ok {
+				shown++
+				onLine(line)
+			}
+		})
+	}
+	st, err := ask()
+	if err != nil || shown > 0 {
+		return st, err
+	}
+	// The model sometimes refuses an ordinary sentence. A second attempt usually works, and
+	// late suggestions are better than none.
+	first := st.Total
+	st, err = ask()
+	if st.FirstText > 0 {
+		st.FirstText += first
+	}
+	if st.FirstLine > 0 {
+		st.FirstLine += first
+	}
+	st.Total += first
+	return st, err
 }
 
 // Status returns the last known problem, or nil.

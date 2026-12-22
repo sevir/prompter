@@ -181,3 +181,23 @@ func TestAvoid(t *testing.T) {
 		t.Error("a new line was dropped")
 	}
 }
+
+func TestSecondAttempt(t *testing.T) {
+	refusal := llmtest.Reply{Lines: []string{"I'm sorry, but I can't help with that."}}
+	b := llmtest.New(refusal, llmtest.Reply{Lines: []string{"wait a bit more"}}, refusal)
+	s := New(b)
+	defer s.Close()
+	var got []string
+	ask := func() {
+		got = nil
+		if _, err := s.Ask(t.Context(), Input{Unfinished: "I think we should"}, func(l string) { got = append(got, l) }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if ask(); len(got) != 1 || len(b.Requests()) != 2 {
+		t.Errorf("got %q after %d requests", got, len(b.Requests()))
+	}
+	if ask(); len(got) != 0 || len(b.Requests()) != 4 {
+		t.Errorf("got %q after %d requests in total", got, len(b.Requests()))
+	}
+}

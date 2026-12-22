@@ -31,6 +31,8 @@ func Say(start time.Duration, text string) []Word {
 // Recognizer implements asr.Recognizer. It records what happened to it.
 type Recognizer struct {
 	Words []Word
+	// Slow is how long each Write takes.
+	Slow time.Duration
 
 	mu        sync.Mutex
 	languages []string
@@ -84,6 +86,7 @@ type stream struct {
 }
 
 func (s *stream) Write(samples []int16) {
+	time.Sleep(s.r.Slow)
 	s.at += time.Duration(len(samples)) * time.Second / audio.SampleRate
 	for s.next < len(s.r.Words) && s.r.Words[s.next].End <= s.at {
 		s.text = append(s.text, s.r.Words[s.next].Text)

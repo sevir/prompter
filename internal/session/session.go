@@ -18,8 +18,9 @@ import (
 
 // Deps are the parts that tests and the command line replace.
 type Deps struct {
-	// Recognizer loads the speech model of a mode. It is kept until the mode changes.
-	Recognizer func(context.Context, config.Mode) (asr.Recognizer, error)
+	// Recognizer loads the speech model for English or the one for all languages. It is
+	// kept until the other one is needed.
+	Recognizer func(ctx context.Context, english bool) (asr.Recognizer, error)
 	Source     func(audio.Input, string) audio.Source
 	Backend    func(config.ClaudeConfig) llm.Backend
 	Log        *slog.Logger
@@ -51,6 +52,8 @@ type State struct {
 	Speaking bool
 	// Level is the recent peak of the input, from 0 to 1.
 	Level float64
+	// Late means that the computer is too busy to transcribe in real time.
+	Late bool
 	// Problem is what prevents Claude from answering, or nil.
 	Problem *llm.Error
 
@@ -127,8 +130,8 @@ type Controller struct {
 	control sync.Mutex
 	model   struct {
 		sync.Mutex
-		rec  asr.Recognizer
-		mode config.Mode
+		rec     asr.Recognizer
+		english bool
 	}
 }
 
@@ -197,7 +200,7 @@ func (c *Controller) start() {
 			c.deps.Log.Error("session ended", "err", err)
 		}
 		c.update(func(s *State) {
-			s.Phase, s.Speaking, s.Level = Stopped, false, 0
+			s.Phase, s.Speaking, s.Level, s.Late = Stopped, false, 0, false
 			s.Suggestions = Suggestions{}
 			s.Err = err
 		})
@@ -326,20 +329,20 @@ func (c *Controller) unload() {
 	}
 }
 
-func (c *Controller) recognizer(ctx context.Context, mode config.Mode) (asr.Recognizer, error) {
+func (c *Controller) recognizer(ctx context.Context, english bool) (asr.Recognizer, error) {
 	c.model.Lock()
 	defer c.model.Unlock()
-	if c.model.rec != nil && c.model.mode == mode {
+	if c.model.rec != nil && c.model.english == english {
 		return c.model.rec, nil
 	}
 	c.unload() // each model takes about 1 GB
 	began := time.Now()
-	rec, err := c.deps.Recognizer(ctx, mode)
+	rec, err := c.deps.Recognizer(ctx, english)
 	if err != nil {
 		return nil, err
 	}
 	c.deps.Log.Info("speech model loaded", "took", time.Since(began))
-	c.model.rec, c.model.mode = rec, mode
+	c.model.rec, c.model.english = rec, english
 	return rec, nil
 }
 
