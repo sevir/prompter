@@ -1,29 +1,23 @@
 # 02 · Development plan
 
-Initial version, 2026-12-22. The project agent owns this file: refine it after M0 and keep the
-status current. Each milestone ends with passing tests, updated docs and local commits.
+Status on 2026-12-23, on branch `feat/v1`. The project agent owns this file. Each milestone ends
+with passing tests, updated docs and local commits.
 
-## M0 · Prove the risky parts
+## M0 · Prove the risky parts: done
 
-Small programs in `spikes/`, results in `docs/spikes/`.
+Results in `docs/spikes/`, corrections in the analysis, one ADR.
 
-- [ ] Overlay on COSMIC: above a full-screen window, never takes the keyboard, position, click-through.
-- [ ] MyGo version chosen and pinned; MyGo and sherpa-onnx work in the same binary.
-- [ ] `pw-record` from microphone and from system audio: flags, delay, device change.
-- [ ] Nemotron 3.5 against the English model, 160 and 560 ms: delay, CPU, memory, errors.
-- [ ] Claude process: 30 or more requests, median and 95th percentile, cancelling, long sessions.
+- [x] Overlay on COSMIC: position, click-through, never takes the keyboard (nested compositor).
+- [x] MyGo v0.11.1 pinned; it works with sherpa-onnx in one binary.
+- [x] `pw-record` from microphone and from system audio: flags, delay, device change.
+- [x] Speech models: delay, CPU, memory, errors. One model per mode (ADR 0001).
+- [x] Claude process: median and 95th percentile, cancelling, long sessions.
 
-Done when each item has a number or a clear yes or no, and the analysis is corrected.
-If an assumption fails, write an ADR with the alternative and continue.
+## M1 · Core without UI: done
 
-## M1 · Core without UI
-
-- [ ] `audio`, `asr`, `turn`, `llm`, `suggest` packages with interfaces, fakes and tests.
-- [ ] Model download with checksum, resume and progress.
-- [ ] `prompter listen --file sample.wav` prints transcript, pauses, suggestions and timings.
-
-Done when a WAV with a mid-sentence pause gives usable continuations, and pause logic is
-covered by deterministic tests with a fake clock.
+- [x] `audio`, `asr`, `turn`, `llm`, `suggest`, `translate`, `session` with fakes and tests.
+- [x] Model download with checksum, resume and progress; done once with the real files.
+- [x] `prompter listen --file sample.wav` prints transcript, pauses, suggestions and timings.
 
 ## M2 · Continue mode on the desktop
 
