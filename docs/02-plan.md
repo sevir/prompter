@@ -1,6 +1,6 @@
 # 02 · Development plan
 
-Status on 2026-12-23, on `main`, local only. The project agent owns this file. Each milestone ends
+Status on 2026-12-23, on `main`, public at <https://github.com/sevir/prompter>. The project agent owns this file. Each milestone ends
 with passing tests, updated docs and local commits.
 
 ## M0 · Prove the risky parts: done
@@ -63,7 +63,7 @@ Nothing here can be tested without his screen, voice or permission.
 2. Real microphone and a real call, with headphones. Unplug the device in the middle.
 3. A few minutes of his own voice to compare the speech models (`docs/spikes/asr.md`).
 4. The tray icon in his panel, and the shortcuts in COSMIC settings.
-5. Any push, public repository or release.
+5. Any further push, tag or release.
 
 ## Licenses of the speech models
 
