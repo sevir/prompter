@@ -17,6 +17,6 @@ weight = 2
 timeout = "10m"
 
 [gates.test]
-cmd = "GOTOOLCHAIN=go1.27.3 go test -race -p 4 ./..."
+cmd = "GOTOOLCHAIN=go1.27.3 go test -race -timeout 2m -p 4 ./..."
 weight = "auto"
 timeout = "15m"

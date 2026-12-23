@@ -247,6 +247,47 @@ func TestLate(t *testing.T) {
 	})
 }
 
+// Small losses make the positions fall behind the clock, but the text is not late.
+func TestSmallLossesAreNotLate(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newRig(config.Default(), nil)
+		r.src.Drift = 0.01
+		defer r.Close()
+		r.Start()
+		after(5 * time.Minute)
+		if r.State().Late {
+			t.Error("late")
+		}
+	})
+}
+
+func TestStopWhileLoading(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newRig(config.Default(), nil)
+		defer r.Close()
+		loads := 0
+		r.deps.Recognizer = func(context.Context, bool) (asr.Recognizer, error) {
+			loads++
+			time.Sleep(3 * time.Second)
+			return r.rec, nil
+		}
+		for range 3 { // the later ones wait for the first load
+			r.Start()
+			after(100 * time.Millisecond)
+			began := time.Now()
+			r.Stop()
+			if d := time.Since(began); d > 0 || r.State().Phase != Stopped {
+				t.Errorf("Stop took %v, phase %v", d, r.State().Phase)
+			}
+		}
+		r.Start()
+		after(4 * time.Second)
+		if loads != 1 || r.State().Phase != Listening {
+			t.Errorf("%d loads, phase %v", loads, r.State().Phase)
+		}
+	})
+}
+
 func TestModelForLanguage(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		cfg := config.Default()

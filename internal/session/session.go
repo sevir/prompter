@@ -130,7 +130,7 @@ type Controller struct {
 	// control serialises Start, Stop and configuration changes.
 	control sync.Mutex
 	model   struct {
-		sync.Mutex
+		lock    chan struct{} // holds one value while the model is loaded or unloaded
 		rec     asr.Recognizer
 		english bool
 	}
@@ -141,7 +141,9 @@ func New(cfg config.Config, deps Deps) *Controller {
 	if deps.Log == nil {
 		deps.Log = slog.New(slog.DiscardHandler)
 	}
-	return &Controller{deps: deps, cfg: cfg, state: State{Mode: cfg.Mode}, onChange: func() {}}
+	c := &Controller{deps: deps, cfg: cfg, state: State{Mode: cfg.Mode}, onChange: func() {}}
+	c.model.lock = make(chan struct{}, 1)
+	return c
 }
 
 // OnChange sets the function called after each change of the state, from any goroutine.
@@ -318,8 +320,8 @@ func (c *Controller) Wait() {
 // Close stops and unloads the model.
 func (c *Controller) Close() {
 	c.Stop()
-	c.model.Lock()
-	defer c.model.Unlock()
+	c.model.lock <- struct{}{}
+	defer func() { <-c.model.lock }()
 	c.unload()
 }
 
@@ -330,9 +332,36 @@ func (c *Controller) unload() {
 	}
 }
 
+// recognizer returns the speech model. Loading cannot be interrupted: when ctx ends, it
+// goes on in the background and the model is kept for the next Start.
 func (c *Controller) recognizer(ctx context.Context, english bool) (asr.Recognizer, error) {
-	c.model.Lock()
-	defer c.model.Unlock()
+	type result struct {
+		rec asr.Recognizer
+		err error
+	}
+	loaded := make(chan result, 1)
+	go func() {
+		rec, err := c.load(ctx, english)
+		loaded <- result{rec, err}
+	}()
+	select {
+	case r := <-loaded:
+		return r.rec, r.err
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func (c *Controller) load(ctx context.Context, english bool) (asr.Recognizer, error) {
+	select {
+	case c.model.lock <- struct{}{}:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	defer func() { <-c.model.lock }()
+	if ctx.Err() != nil { // another run may be using the model now
+		return nil, ctx.Err()
+	}
 	if c.model.rec != nil && c.model.english == english {
 		return c.model.rec, nil
 	}

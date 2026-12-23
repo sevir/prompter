@@ -131,7 +131,6 @@ func (r *run) listen(ctx context.Context, src audio.Source, stream asr.Stream, m
 		level     meter
 		checkedAt time.Duration
 		failure   error
-		started   time.Time // when position 0 was captured
 		late      bool
 	)
 	restart := func() {
@@ -176,9 +175,6 @@ func (r *run) listen(ctx context.Context, src audio.Source, stream asr.Stream, m
 				at = e.Pos // the lost audio is not silence
 				restart()
 			}
-			if started.IsZero() {
-				started = time.Now().Add(-e.Pos)
-			}
 			at = e.Pos + time.Duration(len(e.Samples))*time.Second/audio.SampleRate
 			stream.Write(e.Samples)
 
@@ -200,7 +196,11 @@ func (r *run) listen(ctx context.Context, src audio.Source, stream asr.Stream, m
 			if at-checkedAt >= time.Second {
 				checkedAt = at
 				r.checkStatus(m)
-				if lag := time.Since(started) - at; late != (lag > lateFrom || late && lag > lateUntil) {
+				var lag time.Duration
+				if !e.Captured.IsZero() {
+					lag = time.Since(e.Captured)
+				}
+				if late != (lag > lateFrom || late && lag > lateUntil) {
 					late = !late
 					r.c.deps.Log.Warn("transcription delay changed", "late", late, "lag", lag)
 					r.c.update(func(s *State) { s.Late = late })

@@ -1,6 +1,6 @@
 # 02 · Development plan
 
-Status on 2026-12-23, on branch `feat/v1`. The project agent owns this file. Each milestone ends
+Status on 2026-12-23, on `main`, local only. The project agent owns this file. Each milestone ends
 with passing tests, updated docs and local commits.
 
 ## M0 · Prove the risky parts: done
@@ -44,8 +44,7 @@ Results in `docs/spikes/`, corrections in the analysis, one ADR.
 
 ## Known limits
 
-- Small losses of audio that add up could leave the "late" notice on until the next start.
-- Pausing while the speech model loads waits for the end of the load.
+- Closing the application while the speech model loads waits for the end of the load.
 - The Claude Code CLI adds the email of the account to each conversation, and there is no setting
   to avoid it. It goes to Anthropic only, and lines that mention an email address are filtered.
 - Quality of recognition in translate mode was not measured from end to end.
@@ -64,4 +63,17 @@ Nothing here can be tested without his screen, voice or permission.
 2. Real microphone and a real call, with headphones. Unplug the device in the middle.
 3. A few minutes of his own voice to compare the speech models (`docs/spikes/asr.md`).
 4. The tray icon in his panel, and the shortcuts in COSMIC settings.
-5. Any push, public repository or release. Before a release, read the license of the English model.
+5. Any push, public repository or release.
+
+## Licenses of the speech models
+
+Read on 2026-12-23; this is not legal advice. Prompter links to the files and the user downloads
+them, so the package distributes no model.
+
+- English: [NVIDIA Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/),
+  version of 2025-10-24. Commercial use is allowed. Whoever uses the model accepts the agreement,
+  which includes the Trustworthy AI terms and an indemnity to NVIDIA. NVIDIA can update it.
+- Other languages: [OpenMDW-1.1](https://openmdw.ai/license/1-1/). Use without restrictions.
+- To put the models in a package or on our own server, add a copy of each license and keep its
+  notices. The English model also needs a `Notice` file with "Licensed by NVIDIA Corporation under
+  the NVIDIA Open Model License".

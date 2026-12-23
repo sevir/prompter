@@ -131,6 +131,8 @@ type Source struct {
 	Length time.Duration
 	// Gaps are positions where one second of audio is lost.
 	Gaps []time.Duration
+	// Drift is the part of the audio that is lost without a Gap, like many small losses.
+	Drift float64
 	// Err ends the capture with audio.Failed.
 	Err error
 }
@@ -157,13 +159,19 @@ func (s *Source) Start(ctx context.Context) <-chan audio.Event {
 		}
 		const step = 20 * time.Millisecond
 		gaps := s.Gaps
+		began := time.Now()
 		for at := time.Duration(0); at < s.Length; at += step {
 			select {
 			case <-time.After(step):
 			case <-ctx.Done():
 				return
 			}
-			e := audio.Event{Pos: at, Samples: make([]int16, audio.SampleRate/50)}
+			captured := began.Add(at + step)
+			if s.Drift > 0 {
+				captured = captured.Add(time.Duration(float64(at) * s.Drift))
+				time.Sleep(time.Until(captured))
+			}
+			e := audio.Event{Pos: at, Samples: make([]int16, audio.SampleRate/50), Captured: captured}
 			if len(gaps) > 0 && at >= gaps[0] {
 				gaps, e.Gap = gaps[1:], true
 			}

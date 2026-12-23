@@ -29,6 +29,9 @@ func newQueue(limit int) *queue {
 }
 
 func (q *queue) push(e Event) {
+	if len(e.Samples) > 0 {
+		e.Captured = time.Now()
+	}
 	q.mu.Lock()
 	q.events = append(q.events, e)
 	q.samples += len(e.Samples)

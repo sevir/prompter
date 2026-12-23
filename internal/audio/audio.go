@@ -35,6 +35,9 @@ type Event struct {
 	Samples []int16
 	// Gap means that audio was lost just before Samples: the recogniser must not join both sides.
 	Gap bool
+	// Captured is the time when the last sample arrived. It is zero when the source does not
+	// follow real time.
+	Captured time.Time
 	// Status is set when the state of the capture changes.
 	Status *Status
 }

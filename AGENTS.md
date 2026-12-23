@@ -63,6 +63,8 @@ Opt-in tests with real services:
 - Time inside `turn`, `translate.Segmenter` and `session` is the position in the audio.
 - Tests run without a microphone, a display, a network or a Claude login. Use the fakes and
   `testing/synctest`.
+- Wait on channels, not on a `sync.Mutex`, for anything slow: the clock of `synctest` stops while
+  a goroutine waits for a mutex, so the test hangs.
 - Record decisions that change the analysis as ADRs in `docs/adr/`.
 - Conventional commits. Keep `README.md`, this file and `docs/02-plan.md` up to date.
 

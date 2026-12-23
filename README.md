@@ -101,4 +101,7 @@ the design and the measurements.
 ## License
 
 [MIT](LICENSE). [Third-party licenses](THIRD_PARTY_LICENSES.md). The speech models are
-downloaded separately and have their own licenses.
+downloaded separately, and by using them you accept their licenses: the
+[NVIDIA Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/)
+for English, [OpenMDW-1.1](https://openmdw.ai/license/1-1/) for the other languages, and MIT for
+Silero VAD.
