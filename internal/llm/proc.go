@@ -36,6 +36,10 @@ func childEnv(configDir string) []string {
 		"CLAUDE_CODE_DISABLE_ATTACHMENTS=1", // without it, "@/path" in a message reads the file
 		"CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
 		"CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+		// Text that the CLI adds to each conversation. The email of the account stays: there
+		// is no variable for it.
+		"CLAUDE_CODE_DISABLE_ENVIRONMENT_INFO=1",
+		"CLAUDE_CODE_DISABLE_CURRENT_DATE=1",
 		"CLAUDE_CODE_DISABLE_ULTRATHINK=1",
 		"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1",
 		"CLAUDE_CODE_MAX_RETRIES=1",

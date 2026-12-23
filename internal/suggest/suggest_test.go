@@ -55,7 +55,7 @@ func TestMessage(t *testing.T) {
 func TestCheck(t *testing.T) {
 	in := Input{Notes: "review with Anna", Said: "We sold 1,000 units in three weeks before Friday.", Unfinished: "In March we"}
 	for _, c := range []struct{ raw, want string }{
-		{"it feels a little hard to follow", "it feels a little hard to follow"},
+		{"it feels a little too busy", "it feels a little too busy"},
 		{"- it feels hard", "it feels hard"},
 		{"1. it feels hard", "it feels hard"},
 		{"2) “it feels hard”", "it feels hard"},
@@ -199,5 +199,31 @@ func TestSecondAttempt(t *testing.T) {
 	}
 	if ask(); len(got) != 0 || len(b.Requests()) != 4 {
 		t.Errorf("got %q after %d requests in total", got, len(b.Requests()))
+	}
+}
+
+func TestComments(t *testing.T) {
+	for _, tt := range []struct {
+		unfinished, line string
+		ok               bool
+	}{
+		{"and they", "I can't write those lines, sorry.", false},
+		{"and they", "I can't make out the rest of that, so I'll stop here.", false},
+		{"and they", "I can't finish that one, sorry, since the sentence is hard to follow.", false},
+		{"and they", "it's hard to follow what happened next", false},
+		{"and they", "I'm not sure that's the sentence we need to finish here.", false},
+		{"and they", "I'm not going to write prompts for that, so I'm stopping here.", false},
+		{"and they", "wrote to the email address of the account", false},
+		{"Please send me the email", "address of the person in charge", true},
+		{"and they", "can't follow the middle part, sorry", false},
+		{"and they", "you should tell it again from the start", false},
+		{"and they", "we can't finish before the summer", true},
+		{"and they", "had to try something else", true},
+		{"The last sentence of the contract is", "not a sentence I would sign", true},
+		{"The plot is hard to follow, it's really", "hard to follow for most people", true},
+	} {
+		if _, ok := newChecker(Input{Unfinished: tt.unfinished}).check(tt.line); ok != tt.ok {
+			t.Errorf("%q: shown is %v", tt.line, ok)
+		}
 	}
 }

@@ -19,29 +19,36 @@ Results in `docs/spikes/`, corrections in the analysis, one ADR.
 - [x] Model download with checksum, resume and progress; done once with the real files.
 - [x] `prompter listen --file sample.wav` prints transcript, pauses, suggestions and timings.
 
-## M2 · Continue mode on the desktop
+## M2 · Continue mode on the desktop: done, except on a real desktop
 
-- [ ] Overlay with live line, three suggestions, fade and error states.
-- [ ] Main window, tray, start, pause, session notes, listening indicator.
-- [ ] Unix socket and client commands; instructions for COSMIC shortcuts.
+- [x] Overlay with live line, three suggestions, fade and error states.
+- [x] Main window, tray, start, pause, session notes, listening indicator.
+- [x] Unix socket and client commands; instructions for COSMIC shortcuts.
+- [x] 30 minutes without growing memory or lost audio (`docs/spikes/e2e.md`).
+- [x] Latency on screen: median 1.33 and 1.42 s in two runs, p95 1.75 and 1.66 s. The target is
+      1.3 s and 2 s, so the median is slightly above it.
 
-Done when it works for a 30 minute session without growing memory or losing audio, and meets
-the latency target in the analysis.
+## M3 · Translate mode: done, except with a real call
 
-## M3 · Translate mode
+- [x] System audio source, segmentation, ordered translations, optional drafts.
+- [x] Captions view: original and Spanish, source language fixed or automatic, glossary.
+- [x] Ten minutes of English: 148 of 148 segments in order, median delay 0.68 s, p95 0.91 s.
 
-- [ ] System audio source, segmentation, ordered translations, optional drafts.
-- [ ] Captions view: original and Spanish, source language fixed or automatic, glossary.
+## M4 · Usable every day: done, except the installation
 
-Done when ten minutes of an English video give ordered Spanish captions with a median delay
-under 2.5 s after each segment ends.
+- [x] First run: checks for `claude`, sign-in, model, layer shell, audio; privacy notice.
+- [x] Settings for thresholds, text size, position, devices, Claude profile.
+- [x] `prompter doctor`, .deb package, third-party licenses, README.
+- [x] Quality gates (`.sluice.toml`): gofmt, vet, tests with `-race`.
+- [ ] Install the .deb (it needs sudo). Its content was tested without installing it.
 
-## M4 · Usable every day
+## Known limits
 
-- [ ] First run: checks for `claude`, sign-in, model, layer shell, audio; privacy notice.
-- [ ] Settings for thresholds, text size, position, devices, Claude profile.
-- [ ] `prompter doctor`, .deb package, third-party licenses, complete README.
-- [ ] Quality gates (`.sluice.toml`): gofmt, vet, tests with `-race`.
+- Small losses of audio that add up could leave the "late" notice on until the next start.
+- Pausing while the speech model loads waits for the end of the load.
+- The Claude Code CLI adds the email of the account to each conversation, and there is no setting
+  to avoid it. It goes to Anthropic only, and lines that mention an email address are filtered.
+- Quality of recognition in translate mode was not measured from end to end.
 
 ## Later
 
@@ -50,6 +57,11 @@ under 2.5 s after each segment ends.
 
 ## Needs José
 
-- Recordings of his own voice for the M0 comparison (a few minutes, kept out of git).
-- Trying the overlay in a real call after M2.
-- Any push, public repository, release or system package installation.
+Nothing here can be tested without his screen, voice or permission.
+
+1. Install the package and use the overlay over a full-screen video or call: it must stay above, let
+   clicks through and never take the keyboard.
+2. Real microphone and a real call, with headphones. Unplug the device in the middle.
+3. A few minutes of his own voice to compare the speech models (`docs/spikes/asr.md`).
+4. The tray icon in his panel, and the shortcuts in COSMIC settings.
+5. Any push, public repository or release. Before a release, read the license of the English model.

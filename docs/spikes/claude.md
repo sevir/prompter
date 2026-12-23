@@ -359,3 +359,12 @@ cd spikes/claude && GOTOOLCHAIN=go1.27.3 go build -o /tmp/claude-spike .
 /tmp/claude-spike cancel | growth                                                                      # uses quota
 /tmp/claude-spike canary | seed | rss | failures 401 429 529 500 midstream noauth proxy                 # no quota
 ```
+
+## Text that the CLI adds (2026-12-23) [M]
+
+A refusal mentioned "an email address" that no message contained. Asked which kinds of context it saw,
+the model named the email of the account, the environment, the date and the model. With
+`CLAUDE_CODE_DISABLE_ENVIRONMENT_INFO=1` and `CLAUDE_CODE_DISABLE_CURRENT_DATE=1` only the email is left, and a
+request is about 390 tokens shorter. No setting was found for the email. The prompts now say to ignore
+it. After this and the filter for comments about the text, 31 of 31 test sentences gave suggestions, seven of them
+written like confused recogniser output; before, 1 of 24 gave none.

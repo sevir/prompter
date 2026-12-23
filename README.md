@@ -88,7 +88,8 @@ Settings are in `~/.config/prompter/config.json` and the models in `~/.local/sha
 ## Privacy
 
 - Audio never leaves your computer, and neither audio nor text is saved unless you save it.
-- The transcribed text, including what other people say, goes to Anthropic.
+- The transcribed text, including what other people say, goes to Anthropic. Claude Code also
+  sends the email of your account with it.
 - Tell the others when you transcribe a call, and follow the rules of your country and company.
 - When you share the whole screen, the others see the overlay. Share one window instead.
 

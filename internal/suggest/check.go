@@ -26,6 +26,19 @@ var (
 		`\b(would you like me to|please provide|the unfinished sentence|the speaker (said|is|was|stopped))\b`,
 	}, "|"))
 
+	// With confused speech the model talks about the text instead of going on with it.
+	comment = regexp.MustCompile(`(?i)` + strings.Join([]string{
+		`(^|\bi )(can't|cannot|can not|couldn't|won't) (really |quite )?(write|finish|make out|make sense|follow|continue|complete|understand)\b`,
+		`\b(hard|difficult|tricky|impossible) to (follow|finish|continue|make out|make sense|understand)\b`,
+		`\b(say|tell|repeat|try) (it|that|this|them|the \w+( \w+)?) again\b`,
+		`\bi'(ll stop|m stopping) here\b`,
+		`^i'm not going to (write|continue|finish|complete|suggest)\b`,
+		`\bemail address\b`,
+		`\b(garbled|unclear what (was|is) (said|meant)|what (they|you) meant)\b`,
+	}, "|"))
+	// aboutText are nouns of such comments. They are fine when the speaker used them.
+	aboutText = wordSet(`sentence transcript transcription recording continuation`)
+
 	calendar = wordSet(`january february april june july august september october november december
 		monday tuesday wednesday thursday friday saturday sunday`)  // may and march count only as names
 	numbers = map[string]string{
@@ -86,7 +99,7 @@ func (c *checker) check(raw string) (string, bool) {
 	}
 	id := lineID(line)
 	if c.count == maxLines || id == "" || c.seen[id] || len(strings.Fields(line)) > maxWords ||
-		strings.ContainsAny(line, "<>") || refusal.MatchString(strings.ReplaceAll(line, "’", "'")) || c.invents(line) {
+		strings.ContainsAny(line, "<>") || refusal.MatchString(strings.ReplaceAll(line, "’", "'")) || c.invents(line) || c.comments(line) {
 		return "", false
 	}
 	c.seen[id] = true
@@ -118,6 +131,22 @@ func strip(line string) string {
 			return line
 		}
 	}
+}
+
+// comments reports a line about the text. The speaker's own words are not suspect.
+func (c *checker) comments(line string) bool {
+	if m := comment.FindString(strings.ReplaceAll(line, "’", "'")); m != "" {
+		w := strings.Fields(m)
+		if !c.known[key(w[len(w)-1])] {
+			return true
+		}
+	}
+	for _, w := range tokens(line) {
+		if aboutText[key(w)] && !c.known[key(w)] {
+			return true
+		}
+	}
+	return false
 }
 
 // invents reports a figure, a month, a weekday or a name that is not in the input. The
